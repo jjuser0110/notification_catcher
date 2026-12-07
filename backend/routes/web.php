@@ -67,10 +67,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/settlement/{settlement}/reject', [SettlementController::class, 'reject'])
         ->middleware('role:superadmin,admin,staff')->name('settlements.reject');
 
-    // Settlement banks (agent's own payout destinations)
-    Route::get('/settlement-banks', [SettlementBankController::class, 'index'])->name('settlement_banks.index');
-    Route::post('/settlement-banks', [SettlementBankController::class, 'store'])->name('settlement_banks.store');
-    Route::delete('/settlement-bank/{settlementBank}', [SettlementBankController::class, 'destroy'])->name('settlement_banks.destroy');
+    // Customer banks (a customer's own accounts that settlements are paid to)
+    Route::get('/customer-banks', [SettlementBankController::class, 'index'])->name('settlement_banks.index');
+    Route::post('/customer-banks', [SettlementBankController::class, 'store'])->name('settlement_banks.store');
+    Route::post('/customer-bank/{settlementBank}/toggle', [SettlementBankController::class, 'toggle'])
+        ->middleware('role:superadmin,admin,staff')->name('settlement_banks.toggle');
+    Route::delete('/customer-bank/{settlementBank}', [SettlementBankController::class, 'destroy'])->name('settlement_banks.destroy');
 
     // -- Staff-side only: banks, bank accounts, master settings -------------
     Route::middleware('role:superadmin,admin,staff')->group(function () {

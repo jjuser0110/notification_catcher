@@ -6,15 +6,15 @@
     <a href="{{ route('settlements.index') }}" class="btn ghost">Back</a></div>
 
 @if($settlementBanks->isEmpty())
-    <div class="panel err flash">You need to add a settlement bank first.
-        <a href="{{ route('settlement_banks.index') }}">Add one →</a></div>
+    <div class="flash err">You need to add a bank in Customer Banks first.
+        <a href="{{ route('settlement_banks.index') }}" style="color:inherit;font-weight:700;">Add one →</a></div>
 @elseif($merchants->isEmpty())
     <div class="empty">You have no merchants to settle.</div>
 @else
 <form method="POST" action="{{ route('settlements.store') }}">
     @csrf
     <div class="panel" style="max-width:420px;">
-        <div class="field"><label>Settle into bank</label>
+        <div class="field"><label>Settle into bank <a href="{{ route('settlement_banks.index') }}" style="color:var(--accent);font-weight:600;">(manage)</a></label>
             <select name="settlement_bank_id" required>
                 @foreach($settlementBanks as $sb)
                     <option value="{{ $sb->id }}">{{ $sb->bank->name }} — {{ $sb->account_no }} ({{ $sb->fullname }})</option>

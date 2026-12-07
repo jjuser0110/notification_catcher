@@ -32,6 +32,21 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.sidebar', function ($view) {
             $user = auth()->user();
             $view->with('sidebarPending', $user ? SettlementController::pendingCountFor($user) : 0);
+
+            // Pending payin / payout counts, scoped to the merchants this user can see.
+            $pendingPayins = $pendingPayouts = 0;
+            if ($user) {
+                $scope = function ($q) use ($user) {
+                    if ($user->isCustomer()) {
+                        $q->whereIn('user_id', $user->descendantMerchantIds() ?: [0]);
+                    } elseif ($user->isMerchant()) {
+                        $q->where('user_id', $user->id);
+                    }
+                };
+                $pendingPayins = \App\Models\Payin::where('status', 'pending')->tap($scope)->count();
+                $pendingPayouts = \App\Models\Payout::where('status', 'pending')->tap($scope)->count();
+            }
+            $view->with(compact('pendingPayins', 'pendingPayouts'));
         });
     }
 }
