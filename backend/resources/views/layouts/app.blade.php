@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -69,13 +69,13 @@
     <header>
         <span class="brand">Hpay</span>
         <nav>
-            <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Devices</a>
-            <a href="{{ route('messages') }}" class="{{ request()->routeIs('messages') ? 'active' : '' }}">Messages</a>
+            <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">{{ __('Devices') }}</a>
+            <a href="{{ route('messages') }}" class="{{ request()->routeIs('messages') ? 'active' : '' }}">{{ __('Messages') }}</a>
         </nav>
         <span class="muted">{{ auth()->user()->name }}</span>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
-            <button class="btn ghost" type="submit">Log out</button>
+            <button class="btn ghost" type="submit">{{ __('Log out') }}</button>
         </form>
     </header>
     @endauth

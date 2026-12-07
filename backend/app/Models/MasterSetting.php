@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class MasterSetting extends Model
 {
+    use \App\Models\Concerns\LogsActivity;
+
     protected $guarded = [];
 
     protected function casts(): array

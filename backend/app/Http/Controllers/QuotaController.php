@@ -4,102 +4,107 @@ namespace App\Http\Controllers;
 
 use App\Models\QuotaLog;
 use App\Models\User;
+use App\Services\QuotaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
+/**
+ * Quota is what a merchant spends to submit payouts.
+ *  - superadmin / admin: top up anyone (creates new quota)
+ *  - customer: transfer its own quota down to its tree
+ *  - customer / merchant: convert payin or payout wallet into its own quota
+ */
 class QuotaController extends Controller
 {
-    /** Quota page: who can grant, to whom, and the full ledger. */
     public function index(Request $request): View
     {
         $me = $request->user();
-        abort_unless($me->isSuperadmin() || $me->isCustomer(), 403);
+        abort_unless($this->canUse($me), 403);
 
-        $recipients = $this->recipientsFor($me);
-
-        $logs = QuotaLog::with(['fromUser', 'toUser', 'creator'])->latest('id');
-        if (! $me->isSuperadmin()) {
-            // A customer sees quota movements inside its own tree.
+        $logs = QuotaLog::with(['fromUser', 'toUser', 'creator', 'payout'])->latest('id');
+        if (! $this->isAdmin($me)) {
             $tree = array_merge([$me->id], $me->descendantIds());
-            $logs->where(fn ($w) => $w->whereIn('to_user_id', $tree)
-                ->orWhereIn('from_user_id', $tree)
-                ->orWhere('created_by', $me->id));
+            $logs->where(fn ($w) => $w->whereIn('to_user_id', $tree)->orWhereIn('from_user_id', $tree));
+        }
+        if ($type = $request->query('type')) {
+            $logs->where('type', $type);
         }
 
         return view('quota.index', [
             'me' => $me,
-            'recipients' => $recipients,
-            'logs' => $logs->paginate(20),
-            'isUnlimited' => $me->isSuperadmin(),
+            'isAdmin' => $this->isAdmin($me),
+            'canTransfer' => $me->isCustomer(),
+            'canConvert' => $me->hasRate(),
+            'recipients' => $this->recipientsFor($me),
+            'logs' => $logs->paginate(20)->withQueryString(),
+            'type' => $type,
         ]);
     }
 
+    /** Admin top-up, or customer transfer. */
     public function store(Request $request): RedirectResponse
     {
         $me = $request->user();
-        abort_unless($me->isSuperadmin() || $me->isCustomer(), 403);
+        abort_unless($this->isAdmin($me) || $me->isCustomer(), 403);
 
         $data = $request->validate([
             'to_user_id' => ['required', 'integer', 'exists:users,id'],
-            'amount' => ['required', 'numeric', 'gt:0'],
+            'amount' => ['required', 'numeric', 'gt:0', 'max:9999999999'],
+            'note' => ['nullable', 'string', 'max:255'],
         ]);
-
-        $recipient = User::findOrFail($data['to_user_id']);
+        $to = User::findOrFail($data['to_user_id']);
+        abort_unless($this->recipientsFor($me)->contains('id', $to->id), 403, 'You cannot give quota to this user.');
         $amount = round((float) $data['amount'], 2);
 
-        // Recipient must be a valid target for this granter.
-        abort_unless(
-            $this->recipientsFor($me)->contains('id', $recipient->id),
-            403,
-            'You cannot grant quota to this user.'
-        );
-
-        $fromId = null;
-        if (! $me->isSuperadmin()) {
-            // Non-superadmin transfers from its own balance only.
-            if ($amount > (float) $me->quota) {
-                throw ValidationException::withMessages([
-                    'amount' => 'You can only grant up to your available quota of '.number_format($me->quota, 2).'.',
-                ]);
-            }
-            $fromId = $me->id;
+        if ($this->isAdmin($me)) {
+            QuotaService::topup($me, $to, $amount, $data['note'] ?? null);
+            $msg = 'Topped up '.number_format($amount, 2).' quota for "'.$to->username.'".';
+        } else {
+            QuotaService::transfer($me, $to, $amount, $data['note'] ?? null);
+            $msg = 'Transferred '.number_format($amount, 2).' quota to "'.$to->username.'".';
         }
 
-        DB::transaction(function () use ($me, $recipient, $amount) {
-            if (! $me->isSuperadmin()) {
-                $me->decrement('quota', $amount);
-            }
-            $recipient->increment('quota', $amount);
-        });
-
-        QuotaLog::create([
-            'from_user_id' => $fromId,
-            'to_user_id' => $recipient->id,
-            'created_by' => $me->id,
-            'amount' => $amount,
-            'to_balance_after' => $recipient->fresh()->quota,
-        ]);
-
-        return redirect()->route('quota.index')
-            ->with('ok', 'Granted '.number_format($amount, 2).' quota to "'.$recipient->username.'".');
+        return redirect()->route('quota.index')->with('ok', $msg);
     }
 
-    /** Users this granter may add quota to. */
+    /** Customer / merchant: wallet -> own quota. */
+    public function convert(Request $request): RedirectResponse
+    {
+        $me = $request->user();
+        abort_unless($me->hasRate(), 403);
+
+        $data = $request->validate([
+            'wallet' => ['required', 'in:payin,payout'],
+            'amount' => ['required', 'numeric', 'gt:0', 'max:9999999999'],
+        ]);
+        $amount = round((float) $data['amount'], 2);
+        QuotaService::convert($me, $data['wallet'], $amount);
+
+        return redirect()->route('quota.index')
+            ->with('ok', 'Converted '.number_format($amount, 2).' from your '.$data['wallet'].' wallet to quota.');
+    }
+
+    private function isAdmin(User $u): bool
+    {
+        return $u->isSuperadmin() || $u->isAdmin();
+    }
+
+    private function canUse(User $u): bool
+    {
+        return $this->isAdmin($u) || $u->hasRate();
+    }
+
+    /** Users this person may top up / transfer to. */
     private function recipientsFor(User $me)
     {
         $roles = [User::ROLE_CUSTOMER, User::ROLE_MERCHANT];
-
-        if ($me->isSuperadmin()) {
+        if ($this->isAdmin($me)) {
             return User::whereIn('role', $roles)->orderBy('name')->get();
         }
-
-        // Customer: only its own subtree (sub-customers + merchants).
-        return User::whereIn('id', $me->descendantIds() ?: [0])
-            ->whereIn('role', $roles)
-            ->orderBy('name')
-            ->get();
+        if ($me->isCustomer()) {
+            return User::whereIn('id', $me->descendantIds() ?: [0])->whereIn('role', $roles)->orderBy('name')->get();
+        }
+        return collect();
     }
 }

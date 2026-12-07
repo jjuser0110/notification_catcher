@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\HolidayController;
 use App\Http\Controllers\BankAccountRequestController;
 use App\Http\Controllers\BankController;
 use App\Http\Controllers\BankSettingController;
@@ -15,6 +17,17 @@ use App\Http\Controllers\SettlementController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
+// Language switcher — guests keep it in the session, users also save it on their account.
+Route::post('/locale', function (\Illuminate\Http\Request $request) {
+    $locale = $request->validate([
+        'locale' => ['required', \Illuminate\Validation\Rule::in(array_keys(\App\Http\Middleware\SetLocale::LOCALES))],
+    ])['locale'];
+    $request->session()->put('locale', $locale);
+    $request->user()?->forceFill(['locale' => $locale])->saveQuietly();
+
+    return back();
+})->name('locale');
+
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
@@ -27,6 +40,7 @@ Route::middleware('auth')->group(function () {
     // Quota — superadmin grants any amount; customers transfer from their balance.
     Route::get('/quota', [QuotaController::class, 'index'])->name('quota.index');
     Route::post('/quota', [QuotaController::class, 'store'])->name('quota.store');
+    Route::post('/quota/convert', [QuotaController::class, 'convert'])->name('quota.convert');
 
     // Own profile + change password.
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -52,11 +66,20 @@ Route::middleware('auth')->group(function () {
     // -- Payins -------------------------------------------------------------
     Route::get('/payins', [PayinController::class, 'index'])->name('payins.index');
     Route::get('/payin/{payin}', [PayinController::class, 'show'])->name('payins.show');
-    Route::post('/payin/{payin}/approve', [PayinController::class, 'approve'])
-        ->middleware('role:superadmin,admin,staff')->name('payins.approve');
+    Route::get('/payin/{payin}/details', [PayinController::class, 'details'])->name('payins.details');
+    Route::middleware('role:superadmin,admin,staff')->group(function () {
+        Route::post('/payin/{payin}/approve', [PayinController::class, 'approve'])->name('payins.approve');
+        Route::post('/payin/{payin}/reject', [PayinController::class, 'reject'])->name('payins.reject');
+        Route::post('/payin/{payin}/callback', [PayinController::class, 'callback'])->name('payins.callback');
+    });
 
     // -- Payouts ------------------------------------------------------------
     Route::get('/payouts', [PayoutController::class, 'index'])->name('payouts.index');
+    Route::middleware('role:superadmin,admin,staff')->group(function () {
+        Route::get('/payout/{payout}/process', [PayoutController::class, 'process'])->name('payouts.process');
+        Route::post('/payout/{payout}/approve', [PayoutController::class, 'approve'])->name('payouts.approve');
+        Route::post('/payout/{payout}/reject', [PayoutController::class, 'reject'])->name('payouts.reject');
+    });
 
     // -- Settlements --------------------------------------------------------
     Route::get('/settlements', [SettlementController::class, 'index'])->name('settlements.index');
@@ -85,6 +108,15 @@ Route::middleware('auth')->group(function () {
         Route::put('/bank-setting/{bankSetting}', [BankSettingController::class, 'update'])->name('bank_settings.update');
         Route::get('/bank-requests', [BankAccountRequestController::class, 'index'])->name('bank_requests.index');
         Route::get('/bank-setting/{bankSetting}/logs', [BankSettingController::class, 'logs'])->name('bank_settings.logs');
+    });
+
+    // Management: activities log (superadmin/admin) and HK public holidays (staff view, admin manage)
+    Route::get('/activities', [ActivityLogController::class, 'index'])
+        ->middleware('role:superadmin,admin')->name('activity.index');
+    Route::middleware('role:superadmin,admin,staff')->group(function () {
+        Route::get('/holidays', [HolidayController::class, 'index'])->name('holidays.index');
+        Route::post('/holidays', [HolidayController::class, 'store'])->name('holidays.store');
+        Route::delete('/holiday/{holiday}', [HolidayController::class, 'destroy'])->name('holidays.destroy');
     });
 
     Route::middleware('role:superadmin')->group(function () {

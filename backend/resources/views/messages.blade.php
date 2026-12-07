@@ -1,31 +1,31 @@
 @extends('layouts.sidebar')
-@section('title', 'Messages')
+@section('title', __('Messages'))
 
 @section('content')
-<div class="page-head"><h1>Notification Catcher — Messages</h1></div>
+<div class="page-head"><h1>{{ __('Notification Catcher — Messages') }}</h1></div>
 
 <form method="GET" action="{{ route('messages') }}" class="panel" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
     <select name="device" style="width:auto;">
-        <option value="">All phones</option>
+        <option value="">{{ __('All phones') }}</option>
         @foreach($devices as $device)
             <option value="{{ $device->id }}" @selected(($filters['device'] ?? null) == $device->id)>{{ $device->name }}</option>
         @endforeach
     </select>
     <select name="type" style="width:auto;">
-        <option value="">All types</option>
-        <option value="notification" @selected(($filters['type'] ?? null) === 'notification')>Notifications</option>
-        <option value="sms" @selected(($filters['type'] ?? null) === 'sms')>SMS</option>
+        <option value="">{{ __('All types') }}</option>
+        <option value="notification" @selected(($filters['type'] ?? null) === 'notification')>{{ __('Notifications') }}</option>
+        <option value="sms" @selected(($filters['type'] ?? null) === 'sms')>{{ __('SMS') }}</option>
     </select>
-    <input type="text" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Search text, sender, app…" style="width:240px;">
-    <button class="btn" type="submit">Filter</button>
-    <a href="{{ route('messages') }}" class="btn ghost">Reset</a>
+    <input type="text" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="{{ __('Search text, sender, app…') }}" style="width:240px;">
+    <button class="btn" type="submit">{{ __('Filter') }}</button>
+    <a href="{{ route('messages') }}" class="btn ghost">{{ __('Reset') }}</a>
 </form>
 
 @if($messages->isEmpty())
-    <div class="empty">No messages match.</div>
+    <div class="empty">{{ __('No messages match.') }}</div>
 @else
 <div class="table-wrap"><table>
-    <thead><tr><th>Type</th><th>Phone</th><th>App / Sender</th><th>Content</th><th>Received</th></tr></thead>
+    <thead><tr><th>{{ __('Type') }}</th><th>{{ __('Phone') }}</th><th>{{ __('App / Sender') }}</th><th>{{ __('Content') }}</th><th>{{ __('Received') }}</th></tr></thead>
     <tbody>
         @foreach($messages as $message)
         <tr>

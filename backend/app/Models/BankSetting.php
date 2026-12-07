@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BankSetting extends Model
 {
+    use \App\Models\Concerns\LogsActivity;
+
     protected $fillable = [
         'bank_id', 'account_no', 'fullname', 'amount',
         'for_payin', 'for_payout', 'is_active', 'created_by',

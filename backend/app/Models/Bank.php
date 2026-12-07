@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Bank extends Model
 {
+    use \App\Models\Concerns\LogsActivity;
+
     protected $fillable = ['name', 'code', 'is_active'];
 
     protected function casts(): array

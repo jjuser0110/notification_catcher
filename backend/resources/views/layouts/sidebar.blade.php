@@ -5,12 +5,12 @@
     $initials = strtoupper(mb_substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? mb_substr($nameParts[1], 0, 1) : mb_substr($nameParts[0], 1, 1)));
 @endphp
 <!DOCTYPE html>
-<html lang="en" data-theme="{{ $theme }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="{{ $theme }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') — HPay</title>
+    <title>@yield('title', __('Dashboard')) — HPay</title>
     <style>
         :root {
             --bg:#09090c; --panel:#141419; --panel2:#1c1c24; --line:#282831;
@@ -77,6 +77,15 @@
         .pm-item svg { width:17px; height:17px; }
         .pm-item.danger { color:var(--accent); }
         .pm-item.danger:hover { background:var(--accent-soft); }
+        .lang-switch { position:relative; display:inline-flex; align-items:center; margin:0; flex:none; }
+        .lang-switch .ic { position:absolute; left:11px; width:16px; height:16px; color:var(--muted); pointer-events:none; }
+        .lang-switch select { height:38px; padding:0 30px 0 33px; border:1px solid var(--line); border-radius:10px;
+            background:var(--panel); color:var(--text); font:inherit; font-size:13px; font-weight:600; cursor:pointer;
+            appearance:none; -webkit-appearance:none;
+            background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+            background-position:calc(100% - 15px) 17px,calc(100% - 10px) 17px; background-size:5px 5px; background-repeat:no-repeat; }
+        .lang-switch select:hover { border-color:var(--accent); }
+        @media (max-width:640px) { .lang-switch select { width:42px; padding:0; color:transparent; } .lang-switch select option { color:var(--text); } }
         #themeToggle .sun { display:none; }
         :root[data-theme="light"] #themeToggle .sun { display:block; }
         :root[data-theme="light"] #themeToggle .moon { display:none; }
@@ -323,19 +332,27 @@
 </head>
 <body>
 <header class="topbar">
-    <button class="icon-btn" id="menuToggle" aria-label="Toggle menu" title="Toggle sidebar">
+    <button class="icon-btn" id="menuToggle" aria-label="Toggle menu" title="{{ __('Toggle sidebar') }}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
     <div class="crumb">
-        <span class="work">Workspace</span><span class="sep first">/</span><span class="here">@yield('title', 'Dashboard')</span>
+        <span class="work">{{ __('Workspace') }}</span><span class="sep first">/</span><span class="here">@yield('title', __('Dashboard'))</span>
     </div>
     <div class="spacer"></div>
-    <span class="demo-pill">{{ $u->roleLabel() }} workspace</span>
-    <button class="icon-btn" id="themeToggle" aria-label="Toggle theme" title="Toggle light / dark">
+    <span class="demo-pill">{{ __($u->roleLabel()) }} {{ __('workspace') }}</span>
+    <form method="POST" action="{{ route('locale') }}" class="lang-switch" title="{{ __('Language') }}">@csrf
+        {!! hpayIcon('globe') !!}
+        <select name="locale" aria-label="{{ __('Language') }}" onchange="this.form.submit()">
+            @foreach(\App\Http\Middleware\SetLocale::LOCALES as $code => $label)
+                <option value="{{ $code }}" @selected(app()->getLocale() === $code)>{{ $label }}</option>
+            @endforeach
+        </select>
+    </form>
+    <button class="icon-btn" id="themeToggle" aria-label="Toggle theme" title="{{ __('Toggle light / dark') }}">
         <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1111.2 3 7 7 0 0021 12.8z"/></svg>
         <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
     </button>
-    <button class="icon-btn" id="bellBtn" aria-label="Notifications" title="Notifications">
+    <button class="icon-btn" id="bellBtn" aria-label="Notifications" title="{{ __('Notifications') }}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1112 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M10 20a2 2 0 004 0"/></svg>
         @if(($sidebarPending ?? 0) > 0)<span class="bell-dot"></span>@endif
     </button>
@@ -346,17 +363,17 @@
                 <div class="pm-av">{{ $initials }}</div>
                 <div>
                     <div class="pm-name">{{ $u->name }}</div>
-                    <div class="pm-role">{{ $u->roleLabel() }} workspace</div>
+                    <div class="pm-role">{{ __($u->roleLabel()) }} {{ __('workspace') }}</div>
                 </div>
             </div>
             <a href="{{ route('profile.edit') }}" class="pm-item" role="menuitem">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="3.5"/><path d="M14 7l6 0M14 7l0 4l-2 0M17 7l0 2"/><path d="M3 20c0-3 2.5-5 5-5s5 2 5 5"/></svg>
-                Change password
+                {{ __('Change password') }}
             </a>
             <form method="POST" action="{{ route('logout') }}">@csrf
                 <button type="submit" class="pm-item danger" role="menuitem">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12H4m0 0l4-4m-4 4l4 4"/><path d="M11 4h7a1 1 0 011 1v14a1 1 0 01-1 1h-7"/></svg>
-                    Log out
+                    {{ __('Log out') }}
                 </button>
             </form>
         </div>
@@ -366,97 +383,105 @@
 <aside class="sidebar" id="sidebar">
     <div class="brand">
         <div class="logo">H<b>Pay</b><span class="pw"></span></div>
-        <div class="tag">PAYMENT GATEWAY</div>
+        <div class="tag">{{ __('PAYMENT GATEWAY') }}</div>
     </div>
     <div class="ws-card">
         <div class="sq">{{ $initials }}</div>
         <div class="meta">
             <div class="nm">{{ $u->name }}</div>
-            <div class="rl">{{ $u->roleLabel() }} workspace</div>
+            <div class="rl">{{ __($u->roleLabel()) }} {{ __('workspace') }}</div>
         </div>
     </div>
 
     <nav class="nav">
-        <div class="nav-group">Workspace</div>
-        <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" title="Dashboard">
-            {!! hpayIcon('dashboard') !!}<span class="label">Dashboard</span>
+        <div class="nav-group">{{ __('Workspace') }}</div>
+        <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" title="{{ __('Dashboard') }}">
+            {!! hpayIcon('dashboard') !!}<span class="label">{{ __('Dashboard') }}</span>
         </a>
         @php
             $onPendingPayins = request()->routeIs('payins.index') && request('status') === 'pending';
             $onPendingPayouts = request()->routeIs('payouts.index') && request('status') === 'pending';
         @endphp
-        <a href="{{ route('payins.index', ['status' => 'pending']) }}" class="nav-link has-badge {{ $onPendingPayins ? 'active' : '' }}" title="Pending Payin">
-            {!! hpayIcon('payin') !!}<span class="label">Pending Payin</span>
+        <a href="{{ route('payins.index', ['status' => 'pending']) }}" class="nav-link has-badge {{ $onPendingPayins ? 'active' : '' }}" title="{{ __('Pending Payin') }}">
+            {!! hpayIcon('payin') !!}<span class="label">{{ __('Pending Payin') }}</span>
             <span class="badge {{ $pendingPayins === 0 ? 'zero' : '' }}">{{ $pendingPayins }}</span>
         </a>
-        <a href="{{ route('payouts.index', ['status' => 'pending']) }}" class="nav-link has-badge {{ $onPendingPayouts ? 'active' : '' }}" title="Pending Payout">
-            {!! hpayIcon('payout') !!}<span class="label">Pending Payout</span>
+        <a href="{{ route('payouts.index', ['status' => 'pending']) }}" class="nav-link has-badge {{ $onPendingPayouts ? 'active' : '' }}" title="{{ __('Pending Payout') }}">
+            {!! hpayIcon('payout') !!}<span class="label">{{ __('Pending Payout') }}</span>
             <span class="badge {{ $pendingPayouts === 0 ? 'zero' : '' }}">{{ $pendingPayouts }}</span>
         </a>
         @if($u->isStaffSide())
-            <a href="{{ route('bank_settings.index') }}" class="nav-link {{ request()->routeIs('bank_settings.*') ? 'active' : '' }}" title="Bank Accounts">
-                {!! hpayIcon('card') !!}<span class="label">Bank Accounts</span>
+            <a href="{{ route('bank_settings.index') }}" class="nav-link {{ request()->routeIs('bank_settings.*') ? 'active' : '' }}" title="{{ __('Bank Accounts') }}">
+                {!! hpayIcon('card') !!}<span class="label">{{ __('Bank Accounts') }}</span>
             </a>
-            <a href="{{ route('bank_requests.index') }}" class="nav-link {{ request()->routeIs('bank_requests.*') ? 'active' : '' }}" title="Bank Requests">
-                {!! hpayIcon('message') !!}<span class="label">Bank Requests</span>
+            <a href="{{ route('bank_requests.index') }}" class="nav-link {{ request()->routeIs('bank_requests.*') ? 'active' : '' }}" title="{{ __('Bank Requests') }}">
+                {!! hpayIcon('message') !!}<span class="label">{{ __('Bank Requests') }}</span>
             </a>
         @endif
 
-        <div class="nav-group">Users</div>
-        <a href="{{ route('payins.index') }}" class="nav-link {{ request()->routeIs('payins.*') && ! $onPendingPayins ? 'active' : '' }}" title="Payin">
-            {!! hpayIcon('payin') !!}<span class="label">Payin</span>
+        <div class="nav-group">{{ __('Users') }}</div>
+        <a href="{{ route('payins.index') }}" class="nav-link {{ request()->routeIs('payins.*') && ! $onPendingPayins ? 'active' : '' }}" title="{{ __('Payin') }}">
+            {!! hpayIcon('payin') !!}<span class="label">{{ __('Payin') }}</span>
         </a>
-        <a href="{{ route('payouts.index') }}" class="nav-link {{ request()->routeIs('payouts.*') && ! $onPendingPayouts ? 'active' : '' }}" title="Payout">
-            {!! hpayIcon('payout') !!}<span class="label">Payout</span>
+        <a href="{{ route('payouts.index') }}" class="nav-link {{ request()->routeIs('payouts.*') && ! $onPendingPayouts ? 'active' : '' }}" title="{{ __('Payout') }}">
+            {!! hpayIcon('payout') !!}<span class="label">{{ __('Payout') }}</span>
         </a>
-        @if($u->isSuperadmin() || $u->isCustomer())
-            <a href="{{ route('quota.index') }}" class="nav-link {{ request()->routeIs('quota.*') ? 'active' : '' }}" title="Quota">
-                {!! hpayIcon('sliders') !!}<span class="label">Quota</span>
+        @if($u->isSuperadmin() || $u->isAdmin() || $u->hasRate())
+            <a href="{{ route('quota.index') }}" class="nav-link {{ request()->routeIs('quota.*') ? 'active' : '' }}" title="{{ __('Quota') }}">
+                {!! hpayIcon('sliders') !!}<span class="label">{{ __('Quota') }}</span>
             </a>
         @endif
-        <a href="{{ route('settlements.index') }}" class="nav-link has-badge {{ request()->routeIs('settlements.*') ? 'active' : '' }}" title="Settlements">
-            {!! hpayIcon('settle') !!}<span class="label">Settlements</span>
+        <a href="{{ route('settlements.index') }}" class="nav-link has-badge {{ request()->routeIs('settlements.*') ? 'active' : '' }}" title="{{ __('Settlements') }}">
+            {!! hpayIcon('settle') !!}<span class="label">{{ __('Settlements') }}</span>
             <span class="badge {{ ($sidebarPending ?? 0) === 0 ? 'zero' : '' }}">{{ $sidebarPending ?? 0 }}</span>
         </a>
         @if($u->isStaffSide() || $u->isCustomer())
-            <a href="{{ route('settlement_banks.index') }}" class="nav-link {{ request()->routeIs('settlement_banks.*') ? 'active' : '' }}" title="Customer Banks">
-                {!! hpayIcon('bank') !!}<span class="label">Customer Banks</span>
+            <a href="{{ route('settlement_banks.index') }}" class="nav-link {{ request()->routeIs('settlement_banks.*') ? 'active' : '' }}" title="{{ __('Customer Banks') }}">
+                {!! hpayIcon('bank') !!}<span class="label">{{ __('Customer Banks') }}</span>
             </a>
-            <a href="{{ route('users.index','customer') }}" class="nav-link {{ request()->is('users/customer*') ? 'active' : '' }}" title="Customers">
-                {!! hpayIcon('users') !!}<span class="label">Customers</span>
+            <a href="{{ route('users.index','customer') }}" class="nav-link {{ request()->is('users/customer*') ? 'active' : '' }}" title="{{ __('Customers') }}">
+                {!! hpayIcon('users') !!}<span class="label">{{ __('Customers') }}</span>
             </a>
-            <a href="{{ route('users.index','merchant') }}" class="nav-link {{ request()->is('users/merchant*') ? 'active' : '' }}" title="Merchants">
-                {!! hpayIcon('store') !!}<span class="label">Merchants</span>
+            <a href="{{ route('users.index','merchant') }}" class="nav-link {{ request()->is('users/merchant*') ? 'active' : '' }}" title="{{ __('Merchants') }}">
+                {!! hpayIcon('store') !!}<span class="label">{{ __('Merchants') }}</span>
             </a>
         @endif
 
         @if($u->isStaffSide())
-            <div class="nav-group">Management</div>
+            <div class="nav-group">{{ __('Management') }}</div>
             @if($u->isSuperadmin())
-                <a href="{{ route('users.index','admin') }}" class="nav-link {{ request()->is('users/admin*') ? 'active' : '' }}" title="Admins">
-                    {!! hpayIcon('shield') !!}<span class="label">Admins</span>
+                <a href="{{ route('users.index','admin') }}" class="nav-link {{ request()->is('users/admin*') ? 'active' : '' }}" title="{{ __('Admins') }}">
+                    {!! hpayIcon('shield') !!}<span class="label">{{ __('Admins') }}</span>
                 </a>
             @endif
             @if($u->isSuperadmin() || $u->isAdmin())
-                <a href="{{ route('users.index','staff') }}" class="nav-link {{ request()->is('users/staff*') ? 'active' : '' }}" title="Staff">
-                    {!! hpayIcon('user') !!}<span class="label">Staff</span>
+                <a href="{{ route('users.index','staff') }}" class="nav-link {{ request()->is('users/staff*') ? 'active' : '' }}" title="{{ __('Staff') }}">
+                    {!! hpayIcon('user') !!}<span class="label">{{ __('Staff') }}</span>
                 </a>
             @endif
-            <a href="{{ route('banks.index') }}" class="nav-link {{ request()->routeIs('banks.*') ? 'active' : '' }}" title="Banks">
-                {!! hpayIcon('bank') !!}<span class="label">Banks</span>
+            <a href="{{ route('banks.index') }}" class="nav-link {{ request()->routeIs('banks.*') ? 'active' : '' }}" title="{{ __('Banks') }}">
+                {!! hpayIcon('bank') !!}<span class="label">{{ __('Banks') }}</span>
             </a>
             @if($u->isSuperadmin())
-                <a href="{{ route('master_settings.edit') }}" class="nav-link {{ request()->routeIs('master_settings.*') ? 'active' : '' }}" title="Master Settings">
-                    {!! hpayIcon('sliders') !!}<span class="label">Master Settings</span>
+                <a href="{{ route('master_settings.edit') }}" class="nav-link {{ request()->routeIs('master_settings.*') ? 'active' : '' }}" title="{{ __('Master Settings') }}">
+                    {!! hpayIcon('sliders') !!}<span class="label">{{ __('Master Settings') }}</span>
                 </a>
             @endif
-
-            <div class="nav-group">Device Setup</div>
-            <a href="{{ route('devices') }}" class="nav-link {{ request()->routeIs('devices') ? 'active' : '' }}" title="Devices">
-                {!! hpayIcon('phone') !!}<span class="label">Devices</span>
+            @if($u->isSuperadmin() || $u->isAdmin())
+                <a href="{{ route('activity.index') }}" class="nav-link {{ request()->routeIs('activity.*') ? 'active' : '' }}" title="{{ __('Activities Log') }}">
+                    {!! hpayIcon('activity') !!}<span class="label">{{ __('Activities Log') }}</span>
+                </a>
+            @endif
+            <a href="{{ route('holidays.index') }}" class="nav-link {{ request()->routeIs('holidays.*') ? 'active' : '' }}" title="{{ __('HK Public Holidays') }}">
+                {!! hpayIcon('calendar') !!}<span class="label">{{ __('HK Public Holidays') }}</span>
             </a>
-            <a href="{{ route('messages') }}" class="nav-link {{ request()->routeIs('messages') ? 'active' : '' }}" title="Messages">
-                {!! hpayIcon('message') !!}<span class="label">Messages</span>
+
+            <div class="nav-group">{{ __('Device Setup') }}</div>
+            <a href="{{ route('devices') }}" class="nav-link {{ request()->routeIs('devices') ? 'active' : '' }}" title="{{ __('Devices') }}">
+                {!! hpayIcon('phone') !!}<span class="label">{{ __('Devices') }}</span>
+            </a>
+            <a href="{{ route('messages') }}" class="nav-link {{ request()->routeIs('messages') ? 'active' : '' }}" title="{{ __('Messages') }}">
+                {!! hpayIcon('message') !!}<span class="label">{{ __('Messages') }}</span>
             </a>
         @endif
     </nav>

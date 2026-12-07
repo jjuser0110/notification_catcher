@@ -5,10 +5,10 @@
 <div class="page-head">
     <h1>{{ $title }}</h1>
     <form method="GET" class="inline-form">
-        <input type="text" name="q" value="{{ request('q') }}" placeholder="Search username / name" style="width:220px;display:inline-block;">
+        <input type="text" name="q" value="{{ request('q') }}" placeholder="{{ __('Search username / name') }}" style="width:220px;display:inline-block;">
     </form>
     @if($canCreate)
-        <a href="{{ route('users.create', $role) }}" class="btn">+ New {{ ucfirst($role) }}</a>
+        <a href="{{ route('users.create', $role) }}" class="btn">+ New {{ __(ucfirst($role)) }}</a>
     @endif
 </div>
 
@@ -18,11 +18,11 @@
 <div class="table-wrap"><table>
     <thead>
         <tr>
-            <th>Username</th><th>Name</th><th>Parent</th>
-            @if($hasRate)<th class="right">Payin %</th><th class="right">Payout %</th>@endif
-            <th class="right">Payin wallet</th><th class="right">Payout wallet</th>
-            @if($hasRate)<th>Payin</th><th>Payout</th>@endif
-            <th>Status</th><th>Last login</th><th class="right">Actions</th>
+            <th>{{ __('Username') }}</th><th>{{ __('Name') }}</th><th>{{ __('Parent') }}</th>
+            @if($hasRate)<th class="right">{{ __('Payin %') }}</th><th class="right">{{ __('Payout %') }}</th>@endif
+            <th class="right">{{ __('Payin wallet') }}</th><th class="right">{{ __('Payout wallet') }}</th>
+            @if($hasRate)<th>{{ __('Payin') }}</th><th>{{ __('Payout') }}</th>@endif
+            <th>{{ __('Status') }}</th><th>{{ __('Last login') }}</th><th class="right">{{ __('Actions') }}</th>
         </tr>
     </thead>
     <tbody>
@@ -38,18 +38,18 @@
             <td data-label="Payin wallet" class="right">{{ number_format($user->payin_wallet,2) }}</td>
             <td data-label="Payout wallet" class="right">{{ number_format($user->payout_wallet,2) }}</td>
             @if($hasRate)
-                <td><span class="tag {{ $user->payin_enabled ? 'on' : 'off' }}">{{ $user->payin_enabled ? 'On' : 'Off' }}</span></td>
-                <td><span class="tag {{ $user->payout_enabled ? 'on' : 'off' }}">{{ $user->payout_enabled ? 'On' : 'Off' }}</span></td>
+                <td><span class="tag {{ $user->payin_enabled ? 'on' : 'off' }}">{{ __($user->payin_enabled ? 'On' : 'Off') }}</span></td>
+                <td><span class="tag {{ $user->payout_enabled ? 'on' : 'off' }}">{{ __($user->payout_enabled ? 'On' : 'Off') }}</span></td>
             @endif
-            <td data-label="Status"><span class="tag {{ $user->is_active ? 'on' : 'off' }}">{{ $user->is_active ? 'Active' : 'Disabled' }}</span></td>
+            <td data-label="Status"><span class="tag {{ $user->is_active ? 'on' : 'off' }}">{{ __($user->is_active ? 'Active' : 'Disabled') }}</span></td>
             <td data-label="Last login" class="muted">{{ $user->last_login_at?->diffForHumans() ?? 'never' }}</td>
             <td class="right actions" style="white-space:nowrap;">
                 @if($role === 'merchant')
-                    <button type="button" class="btn ghost sm" data-credentials="{{ route('users.credentials', $user) }}">API keys</button>
+                    <button type="button" class="btn ghost sm" data-credentials="{{ route('users.credentials', $user) }}">{{ __('API keys') }}</button>
                 @endif
-                <a href="{{ route('users.edit', $user) }}" class="btn ghost sm">Edit</a>
+                <a href="{{ route('users.edit', $user) }}" class="btn ghost sm">{{ __('Edit') }}</a>
                 <form method="POST" action="{{ route('users.toggle', $user) }}" class="inline-form">@csrf
-                    <button class="btn sm {{ $user->is_active ? 'danger' : 'green' }}">{{ $user->is_active ? 'Disable' : 'Enable' }}</button>
+                    <button class="btn sm {{ $user->is_active ? 'danger' : 'green' }}">{{ __($user->is_active ? 'Disable' : 'Enable') }}</button>
                 </form>
             </td>
         </tr>
@@ -62,13 +62,13 @@
 @if($role === 'merchant')
 <div class="modal-overlay" id="credModal">
     <div class="modal">
-        <div class="modal-head"><h2>API credentials</h2><button type="button" class="modal-close" data-modal-close>&times;</button></div>
+        <div class="modal-head"><h2>{{ __('API credentials') }}</h2><button type="button" class="modal-close" data-modal-close>&times;</button></div>
         <div class="modal-body">
             <p class="hint" style="margin:0 0 14px;">Send the API token as <code class="k">Authorization: Bearer {api_token}</code>. The API key is never sent — it only goes into signature = sha256(username + api_key + reference_no + amount).</p>
             @foreach(['username' => 'Username', 'api_token' => 'API token', 'api_key' => 'API key'] as $k => $label)
             <div class="field"><label>{{ $label }}</label>
                 <div class="cred-row"><code class="k" data-cred="{{ $k }}">…</code>
-                    <button type="button" class="btn ghost sm" data-copy="{{ $k }}">Copy</button></div>
+                    <button type="button" class="btn ghost sm" data-copy="{{ $k }}">{{ __('Copy') }}</button></div>
             </div>
             @endforeach
         </div>

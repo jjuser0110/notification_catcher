@@ -1,28 +1,28 @@
 @extends('layouts.sidebar')
-@section('title', 'Settlements')
+@section('title', __('Settlements'))
 
 @section('content')
-<div class="page-head"><h1>Settlements</h1>
+<div class="page-head"><h1>{{ __('Settlements') }}</h1>
     <form method="GET" class="inline-form">
         <select name="status" onchange="this.form.submit()" style="width:auto;display:inline-block;">
-            <option value="">All status</option>
+            <option value="">{{ __('All status') }}</option>
             @foreach(['pending','approved','rejected'] as $s)
-                <option value="{{ $s }}" @selected($status===$s)>{{ ucfirst($s) }}</option>
+                <option value="{{ $s }}" @selected($status===$s)>{{ __(ucfirst($s)) }}</option>
             @endforeach
         </select>
     </form>
     @if(auth()->user()->isCustomer())
-        <a href="{{ route('settlements.create') }}" class="btn">+ New settlement</a>
+        <a href="{{ route('settlements.create') }}" class="btn">{{ __('+ New settlement') }}</a>
     @endif
 </div>
 
 @if($settlements->isEmpty())
-    <div class="empty">No settlements yet.</div>
+    <div class="empty">{{ __('No settlements yet.') }}</div>
 @else
 <div class="table-wrap"><table>
     <thead>
-        <tr><th>#</th><th>Agent</th><th>To bank</th><th class="right">Payin</th><th class="right">Payout</th>
-            <th class="right">Total</th><th>Merchants</th><th>Status</th><th>Submitted</th><th class="right"></th></tr>
+        <tr><th>#</th><th>{{ __('Agent') }}</th><th>{{ __('To bank') }}</th><th class="right">{{ __('Payin') }}</th><th class="right">{{ __('Payout') }}</th>
+            <th class="right">{{ __('Total') }}</th><th>{{ __('Merchants') }}</th><th>{{ __('Status') }}</th><th>{{ __('Submitted') }}</th><th class="right"></th></tr>
     </thead>
     <tbody>
         @foreach($settlements as $s)
@@ -34,14 +34,14 @@
             <td data-label="Payout" class="right">{{ number_format($s->payout_amount,2) }}</td>
             <td data-label="Total" class="right"><strong>{{ number_format($s->total_amount,2) }}</strong></td>
             <td data-label="Merchants" class="muted">{{ $s->items->count() }}</td>
-            <td data-label="Status"><span class="tag {{ $s->status }}">{{ ucfirst($s->status) }}</span></td>
+            <td data-label="Status"><span class="tag {{ $s->status }}">{{ __(ucfirst($s->status)) }}</span></td>
             <td data-label="Submitted" class="muted">{{ $s->created_at->diffForHumans() }}</td>
             <td class="right actions" style="white-space:nowrap;">
                 @if($canApprove && $s->status === 'pending')
                 <form method="POST" action="{{ route('settlements.approve', $s) }}" class="inline-form">@csrf
-                    <button class="btn sm green">Approve</button></form>
+                    <button class="btn sm green">{{ __('Approve') }}</button></form>
                 <form method="POST" action="{{ route('settlements.reject', $s) }}" class="inline-form">@csrf
-                    <button class="btn sm danger">Reject</button></form>
+                    <button class="btn sm danger">{{ __('Reject') }}</button></form>
                 @endif
             </td>
         </tr>

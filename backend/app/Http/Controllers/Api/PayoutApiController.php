@@ -5,13 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Models\Bank;
 use App\Models\Payout;
 use App\Services\FpsQr;
+use App\Services\QuotaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * POST /api/pg/payout
+ * POST /api/payout   (requires quota >= amount + fee; quota is deducted on submit)
  * Body: reference_no, bank_code, bank_account, bank_owner_name, username,
  *       amount, callback_url, redirect_url, player, signature
  * signature = sha256(username + api_key + reference_no + amount)
@@ -58,7 +59,27 @@ class PayoutApiController extends GatewayApiController
         $amount = round((float) $data['amount'], 2);
         $rate = (float) ($merchant->payout_rate ?? 0);
 
-        $payout = DB::transaction(function () use ($merchant, $bank, $data, $amount, $rate, $request) {
+        $fee = round($amount * $rate / 100, 2);
+        if ((float) $merchant->quota < $amount + $fee) {
+            return $this->fail('Insufficient quota. Required '.number_format($amount + $fee, 2)
+                .' (amount + fee), available '.number_format((float) $merchant->quota, 2).'.', 422);
+        }
+
+        try {
+            $payout = $this->createPayout($merchant, $bank, $data, $amount, $rate, $request);
+        } catch (\RuntimeException $e) {
+            if ($e->getMessage() !== 'insufficient_quota') {
+                throw $e;
+            }
+            return $this->fail('Insufficient quota.', 422);
+        }
+
+        return $this->respond($payout);
+    }
+
+    private function createPayout($merchant, Bank $bank, array $data, float $amount, float $rate, Request $request): Payout
+    {
+        return DB::transaction(function () use ($merchant, $bank, $data, $amount, $rate, $request) {
             $payout = Payout::create([
                 'user_id' => $merchant->id,
                 'bank_id' => $bank->id,
@@ -81,9 +102,17 @@ class PayoutApiController extends GatewayApiController
             $payout->transaction_no = $this->runningNo('PO', $payout->id);
             $payout->save();
 
+            // Payout spends the merchant's quota (amount + fee); roll back if not enough.
+            if (! QuotaService::chargePayout($merchant, $payout)) {
+                throw new \RuntimeException('insufficient_quota');
+            }
+
             return $payout;
         });
+    }
 
+    private function respond(Payout $payout): JsonResponse
+    {
         $body = [
             'transaction_no' => $payout->transaction_no,
             'reference_no' => $payout->reference_no,

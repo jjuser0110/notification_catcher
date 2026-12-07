@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Log in')
+@section('title', __('Log in'))
 
 @section('content')
 <style>
@@ -36,18 +36,28 @@
     .login-btn:active { transform:translateY(1px); }
     .login-err { background:rgba(248,113,113,.12); color:var(--red, #f87171); border:1px solid rgba(248,113,113,.3);
         padding:11px 13px; border-radius:11px; margin-bottom:18px; font-size:13px; }
+    .login-lang { position:absolute; top:20px; right:20px; z-index:2; margin:0; }
+    .login-lang select { padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel);
+        color:var(--text); font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
     .login-foot { text-align:center; color:var(--muted); font-size:11.5px; margin-top:18px; letter-spacing:.02em; }
 </style>
 
 <div class="login-screen">
+    <form method="POST" action="{{ route('locale') }}" class="login-lang">@csrf
+        <select name="locale" aria-label="{{ __('Language') }}" onchange="this.form.submit()">
+            @foreach(\App\Http\Middleware\SetLocale::LOCALES as $code => $label)
+                <option value="{{ $code }}" @selected(app()->getLocale() === $code)>{{ $label }}</option>
+            @endforeach
+        </select>
+    </form>
     <div class="login-card">
         <div class="login-top">
             <div class="logo">H<span>Pay</span></div>
-            <div class="tag">PAYMENT GATEWAY</div>
+            <div class="tag">{{ __('PAYMENT GATEWAY') }}</div>
         </div>
         <div class="login-body">
-            <h2>Welcome back</h2>
-            <p class="hint">Sign in to your workspace to continue.</p>
+            <h2>{{ __('Welcome back') }}</h2>
+            <p class="hint">{{ __('Sign in to your workspace to continue.') }}</p>
 
             <form method="POST" action="{{ url('/login') }}">
                 @csrf
@@ -56,22 +66,22 @@
                 @enderror
 
                 <div class="login-field">
-                    <label>Username</label>
+                    <label>{{ __('Username') }}</label>
                     <input type="text" name="username" value="{{ old('username') }}" autofocus required autocomplete="username">
                 </div>
                 <div class="login-field">
-                    <label>Password</label>
+                    <label>{{ __('Password') }}</label>
                     <input type="password" name="password" required autocomplete="current-password">
                 </div>
 
                 <label class="login-remember">
-                    <input type="checkbox" name="remember" value="1"> Remember me
+                    <input type="checkbox" name="remember" value="1"> {{ __('Remember me') }}
                 </label>
 
-                <button class="login-btn" type="submit">Sign in</button>
+                <button class="login-btn" type="submit">{{ __('Sign in') }}</button>
             </form>
 
-            <div class="login-foot">HPay admin workspace · secure sign-in</div>
+            <div class="login-foot">{{ __('HPay admin workspace · secure sign-in') }}</div>
         </div>
     </div>
 </div>

@@ -47,6 +47,9 @@ abstract class GatewayApiController extends Controller
             return $this->fail('Merchant account is disabled.', 403);
         }
 
+        // Anything the API creates is attributed to this merchant in the activity log.
+        \App\Services\Activity::$actor = $merchant;
+
         return $merchant;
     }
 
