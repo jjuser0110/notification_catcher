@@ -102,7 +102,7 @@
             <tbody>
             @foreach($recentPayins as $p)
                 <tr>
-                    <td><a href="{{ route('payins.show', $p) }}">{{ $p->transaction_no }}</a></td>
+                    <td><a href="#" data-payin="{{ route('payins.details', $p) }}">{{ $p->transaction_no }}</a></td>
                     <td>{{ $p->merchant?->username }}</td>
                     <td class="right num">{{ number_format($p->amount, 2) }}</td>
                     <td><span class="tag {{ $p->status }}">{{ __(ucfirst($p->status)) }}</span></td>
@@ -123,7 +123,7 @@
             <tbody>
             @foreach($recentPayouts as $p)
                 <tr>
-                    <td><strong>{{ $p->transaction_no }}</strong></td>
+                    <td><a href="#" data-payout="{{ route('payouts.details', $p) }}"><strong>{{ $p->transaction_no }}</strong></a></td>
                     <td>{{ $p->bank_account }}</td>
                     <td class="right num">{{ number_format($p->amount, 2) }}</td>
                     <td><span class="tag {{ $p->status }}">{{ __(ucfirst($p->status)) }}</span></td>

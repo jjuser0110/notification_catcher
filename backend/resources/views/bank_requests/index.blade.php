@@ -45,7 +45,7 @@
             <td>{{ $r->bankSetting?->fullname ?? '—' }}</td>
             <td><span class="tag {{ $r->status }}">{{ __(ucfirst($r->status)) }}</span>
                 @if($r->message)<div class="muted">{{ $r->message }}</div>@endif</td>
-            <td>@if($r->payin)<a href="{{ route('payins.show', $r->payin) }}">{{ $r->payin->transaction_no }}</a>@else<span class="muted">—</span>@endif</td>
+            <td>@if($r->payin)<a href="#" data-payin="{{ route('payins.details', $r->payin) }}">{{ $r->payin->transaction_no }}</a>@else<span class="muted">—</span>@endif</td>
             <td class="muted">{{ $r->ip_address }}</td>
         </tr>
         @endforeach

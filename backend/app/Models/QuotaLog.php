@@ -11,6 +11,7 @@ class QuotaLog extends Model
     public const TYPE_TRANSFER = 'transfer';
     public const TYPE_CONVERT_PAYIN = 'convert_payin';
     public const TYPE_CONVERT_PAYOUT = 'convert_payout';
+    public const TYPE_CONVERT_ALL = 'convert_all';
     public const TYPE_PAYOUT = 'payout';
     public const TYPE_PAYOUT_REFUND = 'payout_refund';
 
@@ -19,6 +20,7 @@ class QuotaLog extends Model
         self::TYPE_TRANSFER => 'Transfer',
         self::TYPE_CONVERT_PAYIN => 'Payin wallet → quota',
         self::TYPE_CONVERT_PAYOUT => 'Payout wallet → quota',
+        self::TYPE_CONVERT_ALL => 'All wallet → quota',
         self::TYPE_PAYOUT => 'Payout',
         self::TYPE_PAYOUT_REFUND => 'Payout refund',
     ];

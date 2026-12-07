@@ -37,13 +37,12 @@ class PayinController extends Controller
         ]);
     }
 
-    public function show(Request $request, Payin $payin): View
+    /** Old detail page: details are a popup on the list now. */
+    public function show(Request $request, Payin $payin): RedirectResponse
     {
         $this->authorizeView($request->user(), $payin);
 
-        return view('payins.show', [
-            'payin' => $payin->load('merchant', 'bankSetting.bank', 'logs.user', 'manualUpdateBy'),
-        ]);
+        return redirect()->route('payins.index', ['q' => $payin->transaction_no]);
     }
 
     /** Full details for the popup (JSON). Approve / reject / callback links only for staff. */
@@ -84,7 +83,9 @@ class PayinController extends Controller
             'can_process' => $staff,
             'approve_url' => $staff ? route('payins.approve', $payin) : null,
             'reject_url' => $staff ? route('payins.reject', $payin) : null,
-            'callback_url_send' => $staff ? route('payins.callback', $payin) : null,
+            // Anyone who can see this payin may resend its callback once it is decided.
+            'can_callback' => $payin->status !== Payin::STATUS_PENDING && (bool) $payin->callback_url,
+            'callback_url_send' => route('payins.callback', $payin),
         ])->header('Cache-Control', 'no-store');
     }
 
@@ -148,7 +149,8 @@ class PayinController extends Controller
     /** Staff-side: (re)send the callback for a decided payin. */
     public function callback(Request $request, Payin $payin): RedirectResponse
     {
-        abort_unless($request->user()->isStaffSide(), 403);
+        // Staff, the merchant itself, or its agent may resend; approve / reject stay staff-only.
+        $this->authorizeView($request->user(), $payin);
 
         if ($payin->status === Payin::STATUS_PENDING) {
             return back()->with('ok', 'Payin '.$payin->transaction_no.' is still pending — approve or reject it first.');

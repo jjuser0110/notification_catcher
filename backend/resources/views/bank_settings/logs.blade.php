@@ -30,7 +30,7 @@
             <td class="right num muted">{{ number_format($log->balance_before, 2) }}</td>
             <td class="right num"><strong>{{ number_format($log->balance_after, 2) }}</strong></td>
             <td>
-                @if($log->payin)<a href="{{ route('payins.show', $log->payin) }}">{{ $log->note }}</a>@else{{ $log->note }}@endif
+                @if($log->payin)<a href="#" data-payin="{{ route('payins.details', $log->payin) }}">{{ $log->note }}</a>@else{{ $log->note }}@endif
             </td>
             <td class="muted">{{ $log->creator?->username ?? 'system' }}</td>
         </tr>

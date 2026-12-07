@@ -360,7 +360,7 @@
     </button>
     <button class="icon-btn" id="bellBtn" aria-label="Notifications" title="{{ __('Notifications') }}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1112 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M10 20a2 2 0 004 0"/></svg>
-        @if(($sidebarPending ?? 0) > 0)<span class="bell-dot"></span>@endif
+        @if($u->isStaffSide() && ($sidebarPending ?? 0) + ($pendingPayins ?? 0) + ($pendingPayouts ?? 0) > 0)<span class="bell-dot"></span>@endif
     </button>
     <div class="profile" id="profile">
         <button type="button" class="avatar" id="profileBtn" aria-haspopup="true" aria-expanded="false" title="{{ $u->name }}">{{ $initials }}</button>
@@ -372,10 +372,10 @@
                     <div class="pm-role">{{ __($u->roleLabel()) }} {{ __('workspace') }}</div>
                 </div>
             </div>
-            <a href="{{ route('profile.edit') }}" class="pm-item" role="menuitem">
+            <button type="button" class="pm-item" role="menuitem" data-modal-open="passwordModal">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="3.5"/><path d="M14 7l6 0M14 7l0 4l-2 0M17 7l0 2"/><path d="M3 20c0-3 2.5-5 5-5s5 2 5 5"/></svg>
                 {{ __('Change password') }}
-            </a>
+            </button>
             <form method="POST" action="{{ route('logout') }}">@csrf
                 <button type="submit" class="pm-item danger" role="menuitem">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12H4m0 0l4-4m-4 4l4 4"/><path d="M11 4h7a1 1 0 011 1v14a1 1 0 01-1 1h-7"/></svg>
@@ -409,10 +409,13 @@
             {!! hpayIcon('dashboard') !!}<span class="label">{{ __('Dashboard') }}</span>
         </a>
         @php
-            $onPendingPayins = request()->routeIs('payins.index') && request('status') === 'pending';
-            $onPendingPayouts = request()->routeIs('payouts.index') && request('status') === 'pending';
-            $onPendingSettlements = request()->routeIs('settlements.index') && request('status') === 'pending';
+            // Pending shortcuts are a staff work queue; customers and merchants don't get them.
+            $showPending = $u->isStaffSide();
+            $onPendingPayins = $showPending && request()->routeIs('payins.index') && request('status') === 'pending';
+            $onPendingPayouts = $showPending && request()->routeIs('payouts.index') && request('status') === 'pending';
+            $onPendingSettlements = $showPending && request()->routeIs('settlements.index') && request('status') === 'pending';
         @endphp
+        @if($showPending)
         <a href="{{ route('payins.index', ['status' => 'pending']) }}" class="nav-link has-badge {{ $onPendingPayins ? 'active' : '' }}" title="{{ __('Pending Payin') }}">
             {!! hpayIcon('payin') !!}<span class="label">{{ __('Pending Payin') }}</span>
             <span class="badge {{ $pendingPayins === 0 ? 'zero' : '' }}">{{ $pendingPayins }}</span>
@@ -425,6 +428,7 @@
             {!! hpayIcon('settle') !!}<span class="label">{{ __('Pending Settlement') }}</span>
             <span class="badge {{ ($sidebarPending ?? 0) === 0 ? 'zero' : '' }}">{{ $sidebarPending ?? 0 }}</span>
         </a>
+        @endif
         @if($u->isStaffSide())
             <a href="{{ route('bank_settings.index') }}" class="nav-link {{ request()->routeIs('bank_settings.*') ? 'active' : '' }}" title="{{ __('Bank Accounts') }}">
                 {!! hpayIcon('card') !!}<span class="label">{{ __('Bank Accounts') }}</span>
@@ -434,7 +438,7 @@
             </a>
         @endif
 
-        <div class="nav-group">{{ __('Users') }}</div>
+        <div class="nav-group">{{ __('Transactions') }}</div>
         <a href="{{ route('payins.index') }}" class="nav-link {{ request()->routeIs('payins.*') && ! $onPendingPayins ? 'active' : '' }}" title="{{ __('Payin') }}">
             {!! hpayIcon('payin') !!}<span class="label">{{ __('Payin') }}</span>
         </a>
@@ -453,6 +457,10 @@
             <a href="{{ route('settlement_banks.index') }}" class="nav-link {{ request()->routeIs('settlement_banks.*') ? 'active' : '' }}" title="{{ __('Customer Banks') }}">
                 {!! hpayIcon('bank') !!}<span class="label">{{ __('Customer Banks') }}</span>
             </a>
+        @endif
+
+        @if($u->isStaffSide() || $u->isCustomer())
+            <div class="nav-group">{{ __('Users') }}</div>
             <a href="{{ route('users.index','customer') }}" class="nav-link {{ request()->is('users/customer*') ? 'active' : '' }}" title="{{ __('Customers') }}">
                 {!! hpayIcon('users') !!}<span class="label">{{ __('Customers') }}</span>
             </a>
@@ -515,8 +523,33 @@
     </div>
 </main>
 
-<script>
-(function () {
+@include('partials.payin-modal')
+@include('partials.payout-modal')
+
+@php($pwErrors = $errors->hasAny(['current_password', 'password']))
+<div class="modal-overlay {{ $pwErrors ? 'open' : '' }}" id="passwordModal">
+    <div class="modal" style="max-width:420px;">
+        <div class="modal-head"><h2>{{ __('Change password') }}</h2><button type="button" class="modal-close" data-modal-close>&times;</button></div>
+        <div class="modal-body">
+            <p class="muted" style="margin-top:0;">{{ __('Enter your current password, then your new password twice.') }}</p>
+            @if($pwErrors)
+                <div class="flash err" style="margin-bottom:14px;">{{ $errors->first('current_password') ?: $errors->first('password') }}</div>
+            @endif
+            <form method="POST" action="{{ route('profile.password') }}">
+                @csrf @method('PUT')
+                <div class="field"><label>{{ __('Current password') }}</label>
+                    <input type="password" name="current_password" required autocomplete="current-password"></div>
+                <div class="field"><label>{{ __('New password') }}</label>
+                    <input type="password" name="password" required minlength="6" autocomplete="new-password"></div>
+                <div class="field"><label>{{ __('Confirm new password') }}</label>
+                    <input type="password" name="password_confirmation" required minlength="6" autocomplete="new-password"></div>
+                <button class="btn" type="submit">{{ __('Update password') }}</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>(function () {
     var body = document.body;
     var html = document.documentElement;
     var mqMobile = window.matchMedia('(max-width:1023px)');
@@ -557,6 +590,7 @@
         btn.addEventListener('click', function () {
             var m = document.getElementById(btn.getAttribute('data-modal-open'));
             if (m) m.classList.add('open');
+            var pr = document.getElementById('profile'); if (pr) pr.classList.remove('open');
         });
     });
     document.querySelectorAll('.modal-overlay').forEach(function (ov) {

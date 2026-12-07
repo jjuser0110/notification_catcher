@@ -28,25 +28,17 @@ class AppServiceProvider extends ServiceProvider
         // Bootstrap-style markup matches the .pagination CSS in the layout.
         Paginator::useBootstrapFour();
 
-        // Sidebar needs the pending-settlement badge count for the current user.
+        // Pending badges (payin / payout / settlement) are shown to staff only,
+        // so customers and merchants skip these count queries entirely.
         View::composer('layouts.sidebar', function ($view) {
             $user = auth()->user();
-            $view->with('sidebarPending', $user ? SettlementController::pendingCountFor($user) : 0);
+            $staff = $user && $user->isStaffSide();
 
-            // Pending payin / payout counts, scoped to the merchants this user can see.
-            $pendingPayins = $pendingPayouts = 0;
-            if ($user) {
-                $scope = function ($q) use ($user) {
-                    if ($user->isCustomer()) {
-                        $q->whereIn('user_id', $user->descendantMerchantIds() ?: [0]);
-                    } elseif ($user->isMerchant()) {
-                        $q->where('user_id', $user->id);
-                    }
-                };
-                $pendingPayins = \App\Models\Payin::where('status', 'pending')->tap($scope)->count();
-                $pendingPayouts = \App\Models\Payout::where('status', 'pending')->tap($scope)->count();
-            }
-            $view->with(compact('pendingPayins', 'pendingPayouts'));
+            $view->with([
+                'sidebarPending' => $staff ? SettlementController::pendingCountFor($user) : 0,
+                'pendingPayins' => $staff ? \App\Models\Payin::where('status', 'pending')->count() : 0,
+                'pendingPayouts' => $staff ? \App\Models\Payout::where('status', 'pending')->count() : 0,
+            ]);
         });
     }
 }

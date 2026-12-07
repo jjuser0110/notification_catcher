@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\QuotaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -36,6 +37,7 @@ class QuotaController extends Controller
             'isAdmin' => $this->isAdmin($me),
             'canTransfer' => $me->isCustomer(),
             'canConvert' => $me->hasRate(),
+            'convertSources' => $me->hasRate() ? $this->convertSourcesFor($me) : collect(),
             'recipients' => $this->recipientsFor($me),
             'logs' => $logs->paginate(20)->withQueryString(),
             'type' => $type,
@@ -69,22 +71,47 @@ class QuotaController extends Controller
     }
 
     /** Customer / merchant: wallet -> own quota. */
+    /**
+     * Wallet -> quota. The quota always goes to the signed-in user; an agent may
+     * draw from its own wallets or from any of its merchants' wallets.
+     */
     public function convert(Request $request): RedirectResponse
     {
         $me = $request->user();
         abort_unless($me->hasRate(), 403);
 
         $data = $request->validate([
-            'wallet' => ['required', 'in:payin,payout'],
+            'source_id' => ['nullable', 'integer'],
+            'wallet' => ['required', 'in:payin,payout,all'],
             'amount' => ['required', 'numeric', 'gt:0', 'max:9999999999'],
         ]);
+        $sourceId = (int) ($data['source_id'] ?? $me->id);
+        $source = $this->convertSourcesFor($me)->firstWhere('id', $sourceId);
+        if (! $source) {
+            throw ValidationException::withMessages(['source_id' => 'You cannot convert from that account.']);
+        }
+
         $amount = round((float) $data['amount'], 2);
-        QuotaService::convert($me, $data['wallet'], $amount);
+        QuotaService::convert($me, $source, $data['wallet'], $amount);
+
+        $from = $source->id === $me->id ? 'your' : $source->username.'\'s';
+        $wallet = $data['wallet'] === 'all' ? 'wallets' : $data['wallet'].' wallet';
 
         return redirect()->route('quota.index')
-            ->with('ok', 'Converted '.number_format($amount, 2).' from your '.$data['wallet'].' wallet to quota.');
+            ->with('ok', 'Converted '.number_format($amount, 2).' from '.$from.' '.$wallet.' to your quota.');
     }
 
+    /** Accounts whose wallets this user may convert: itself, plus an agent's merchants. */
+    private function convertSourcesFor(User $me)
+    {
+        $cols = ['id', 'username', 'name', 'role', 'payin_wallet', 'payout_wallet', 'all_wallet'];
+        $ids = [$me->id];
+        if ($me->isCustomer()) {
+            $ids = array_merge($ids, $me->descendantMerchantIds());
+        }
+
+        return User::whereIn('id', $ids)->orderByRaw('id = ? desc', [$me->id])->orderBy('username')->get($cols);
+    }
     private function isAdmin(User $u): bool
     {
         return $u->isSuperadmin() || $u->isAdmin();

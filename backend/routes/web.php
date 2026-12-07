@@ -67,16 +67,17 @@ Route::middleware('auth')->group(function () {
     Route::get('/payins', [PayinController::class, 'index'])->name('payins.index');
     Route::get('/payin/{payin}', [PayinController::class, 'show'])->name('payins.show');
     Route::get('/payin/{payin}/details', [PayinController::class, 'details'])->name('payins.details');
+    Route::post('/payin/{payin}/callback', [PayinController::class, 'callback'])
+        ->middleware('throttle:10,1')->name('payins.callback');
     Route::middleware('role:superadmin,admin,staff')->group(function () {
         Route::post('/payin/{payin}/approve', [PayinController::class, 'approve'])->name('payins.approve');
         Route::post('/payin/{payin}/reject', [PayinController::class, 'reject'])->name('payins.reject');
-        Route::post('/payin/{payin}/callback', [PayinController::class, 'callback'])->name('payins.callback');
     });
 
     // -- Payouts ------------------------------------------------------------
     Route::get('/payouts', [PayoutController::class, 'index'])->name('payouts.index');
+    Route::get('/payout/{payout}/details', [PayoutController::class, 'details'])->name('payouts.details');
     Route::middleware('role:superadmin,admin,staff')->group(function () {
-        Route::get('/payout/{payout}/process', [PayoutController::class, 'process'])->name('payouts.process');
         Route::post('/payout/{payout}/approve', [PayoutController::class, 'approve'])->name('payouts.approve');
         Route::post('/payout/{payout}/reject', [PayoutController::class, 'reject'])->name('payouts.reject');
     });

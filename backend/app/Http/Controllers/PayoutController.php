@@ -40,9 +40,12 @@ class PayoutController extends Controller
         ]);
     }
 
-    /** Staff-side: full details + FPS QR (SVG) for the Process popup. */
-    public function process(Payout $payout): JsonResponse
+    /** Details popup (JSON). Staff also get the FPS QR and approve / reject links. */
+    public function details(Request $request, Payout $payout): JsonResponse
     {
+        $user = $request->user();
+        $this->authorizeView($user, $payout);
+        $staff = $user->isStaffSide();
         $payout->load('merchant', 'bank', 'manualUpdateBy');
 
         return response()->json([
@@ -58,13 +61,15 @@ class PayoutController extends Controller
             'fee' => $payout->fee !== null ? number_format((float) $payout->fee, 2) : null,
             'rate' => $payout->rate,
             'status' => $payout->status,
+            'status_label' => __(ucfirst($payout->status)),
+            'can_process' => $staff,
             'created_at' => $payout->created_at->format('Y-m-d H:i:s'),
             'approved_date' => $payout->approved_date?->format('Y-m-d H:i:s'),
             'processed_by' => $payout->manualUpdateBy?->username,
-            'qr_string' => $payout->qr_string,
-            'qr_svg' => $payout->qr_string ? QrCode::svg($payout->qr_string, 5) : null,
-            'approve_url' => route('payouts.approve', $payout),
-            'reject_url' => route('payouts.reject', $payout),
+            'qr_string' => $staff ? $payout->qr_string : null,
+            'qr_svg' => $staff && $payout->qr_string ? QrCode::svg($payout->qr_string, 5) : null,
+            'approve_url' => $staff ? route('payouts.approve', $payout) : null,
+            'reject_url' => $staff ? route('payouts.reject', $payout) : null,
         ])->header('Cache-Control', 'no-store');
     }
 
@@ -109,5 +114,18 @@ class PayoutController extends Controller
             : (\App\Services\CallbackService::send($payout) ? ' Callback delivered.' : ' Callback failed ('.mb_substr((string) $payout->callback_response, 0, 120).').');
 
         return back()->with('ok', 'Payout '.$payout->transaction_no.' '.$verb.'.'.$note);
+    }
+
+    /** Staff see every payout; an agent sees its merchants'; a merchant sees its own. */
+    private function authorizeView(\App\Models\User $user, Payout $payout): void
+    {
+        if ($user->isStaffSide()) {
+            return;
+        }
+        if ($user->isMerchant()) {
+            abort_unless($payout->user_id === $user->id, 403);
+            return;
+        }
+        abort_unless(in_array($payout->user_id, $user->descendantMerchantIds(), true), 403);
     }
 }

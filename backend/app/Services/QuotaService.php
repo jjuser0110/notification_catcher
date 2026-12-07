@@ -42,27 +42,62 @@ class QuotaService
         });
     }
 
-    /** Move money from the user's payin / payout wallet into its own quota. */
-    public static function convert(User $user, string $wallet, float $amount): void
+    /**
+     * Move money from a wallet of $source into the quota of $by.
+     * $source is $by itself, or (for an agent) one of its merchants.
+     * $wallet: payin | payout | all  ("all" draws payin first, then payout).
+     * all_wallet always drops by the same amount, so it stays payin + payout.
+     */
+    public static function convert(User $by, User $source, string $wallet, float $amount): void
     {
-        $column = $wallet === 'payout' ? 'payout_wallet' : 'payin_wallet';
+        DB::transaction(function () use ($by, $source, $wallet, $amount) {
+            // Lock both rows in id order so two conversions can't deadlock.
+            $rows = User::whereIn('id', array_unique([$by->id, $source->id]))
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $src = $rows[$source->id];
+            $dst = $rows[$by->id];   // same instance as $src when converting your own wallet
 
-        DB::transaction(function () use ($user, $column, $wallet, $amount) {
-            $row = User::lockForUpdate()->findOrFail($user->id);
-            if ($amount > (float) $row->{$column}) {
+            $payin = (float) $src->payin_wallet;
+            $payout = (float) $src->payout_wallet;
+            $available = match ($wallet) {
+                'payin' => $payin,
+                'payout' => $payout,
+                default => min($payin + $payout, (float) $src->all_wallet),
+            };
+            if ($amount > round($available, 2)) {
+                $whose = $src->id === $dst->id ? 'your' : $src->username.'\'s';
+                $label = $wallet === 'all' ? 'wallets' : $wallet.' wallet';
                 throw ValidationException::withMessages([
-                    'amount' => 'Not enough in your '.$wallet.' wallet (available '.number_format($row->{$column}, 2).').',
+                    'amount' => "Not enough in $whose $label (available ".number_format($available, 2).').',
                 ]);
             }
-            $row->{$column} = (float) $row->{$column} - $amount;
-            $row->all_wallet = (float) $row->all_wallet - $amount;
-            $row->quota = (float) $row->quota + $amount;
-            $row->save();
-            self::log($wallet === 'payout' ? QuotaLog::TYPE_CONVERT_PAYOUT : QuotaLog::TYPE_CONVERT_PAYIN,
-                $row, $row, $user, $amount);
+
+            $fromPayin = match ($wallet) { 'payin' => $amount, 'payout' => 0.0, default => min($amount, $payin) };
+            $fromPayout = round($amount - $fromPayin, 2);
+
+            $src->payin_wallet = round($payin - $fromPayin, 2);
+            $src->payout_wallet = round($payout - $fromPayout, 2);
+            $src->all_wallet = round((float) $src->all_wallet - $amount, 2);
+            $dst->quota = round((float) $dst->quota + $amount, 2);
+            $src->save();
+            if ($dst !== $src) {
+                $dst->save();
+            }
+
+            $type = match ($wallet) {
+                'payin' => QuotaLog::TYPE_CONVERT_PAYIN,
+                'payout' => QuotaLog::TYPE_CONVERT_PAYOUT,
+                default => QuotaLog::TYPE_CONVERT_ALL,
+            };
+            $parts = array_filter([
+                $fromPayin > 0 ? 'payin '.number_format($fromPayin, 2) : null,
+                $fromPayout > 0 ? 'payout '.number_format($fromPayout, 2) : null,
+            ]);
+            $note = ($src->id === $dst->id ? '' : 'From '.$src->username.': ').implode(' + ', $parts);
+
+            self::log($type, $src, $dst, $by, $amount, $note);
         });
     }
-
     /**
      * Reserve quota for a payout (amount + fee). Must be called inside the
      * transaction that creates the payout. Returns false if not enough quota.
