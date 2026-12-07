@@ -161,6 +161,19 @@ class UserController extends Controller
             ->with('ok', 'Saved changes to "'.$user->username.'".');
     }
 
+    /** Merchant API credentials, fetched on demand by the "API keys" button. */
+    public function credentials(Request $request, User $user): \Illuminate\Http\JsonResponse
+    {
+        $this->assertCanManage($request->user(), $user);
+        abort_unless($user->isMerchant(), 404);
+
+        return response()->json([
+            'username' => $user->username,
+            'api_token' => $user->api_token,
+            'api_key' => $user->api_key,
+        ])->header('Cache-Control', 'no-store');
+    }
+
     public function resetPassword(Request $request, User $user): RedirectResponse
     {
         $viewer = $request->user();

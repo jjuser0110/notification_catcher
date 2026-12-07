@@ -45,6 +45,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/users/{role}', [UserController::class, 'store'])->name('users.store');
     Route::get('/user/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
     Route::put('/user/{user}', [UserController::class, 'update'])->name('users.update');
+    Route::get('/user/{user}/credentials', [UserController::class, 'credentials'])->name('users.credentials');
     Route::post('/user/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset');
     Route::post('/user/{user}/toggle', [UserController::class, 'toggleActive'])->name('users.toggle');
 

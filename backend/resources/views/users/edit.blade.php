@@ -66,9 +66,10 @@
 @if($user->role === 'merchant')
 <div class="form-card">
     <div class="fc-head"><h2>API credentials</h2>
-        <p>signature = sha256(username + api_key + …). Keep the API key secret — it is never sent in requests.</p></div>
+        <p>Send the API token as <code class="k">Authorization: Bearer {api_token}</code>. The API key is never sent — it only goes into signature = sha256(username + api_key + reference_no + amount).</p></div>
     <div class="fc-body">
         <div class="field"><label>Username</label><code class="k">{{ $user->username }}</code></div>
+        <div class="field"><label>API token</label><code class="k">{{ $user->api_token }}</code></div>
         <div class="field"><label>API key</label><code class="k">{{ $user->api_key }}</code></div>
     </div>
 </div>

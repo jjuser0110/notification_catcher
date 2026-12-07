@@ -1,8 +1,12 @@
 {
   "info": {
     "name": "HPay Gateway API",
-    "description": "Merchant-facing HPay API.\n\nSet the collection variables `base_url`, `username` (merchant username) and `api_key` (from the merchant's Edit page). The collection pre-request script computes `signature` automatically:\n\n- Request bank account: sha256(username + api_key)\n- Payin / Payout: sha256(username + api_key + reference_no + amount)\n\nSend `amount` as a string with 2 decimals (e.g. \"100.00\") so it is signed exactly as sent. A fresh `reference_no` is generated for every payin/payout request.\n\nAll times are Asia/Kuala_Lumpur (+08:00).",
+    "description": "Merchant-facing HPay API.\n\nSet the collection variables `base_url`, `username` (merchant username), `api_token` and `api_key` (from the merchant's \"API keys\" button).\n\nEvery request sends the header `Authorization: Bearer {api_token}` (set on the collection's Authorization tab). The `api_key` is never sent; it is only used inside the signature, which the collection pre-request script computes automatically:\n\n- Request bank account: sha256(username + api_key)\n- Payin / Payout: sha256(username + api_key + reference_no + amount)\n\nSend `amount` as a string with 2 decimals (e.g. \"100.00\") so it is signed exactly as sent. A fresh `reference_no` is generated for every payin/payout request.\n\nAll times are Asia/Kuala_Lumpur (+08:00).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{api_token}}", "type": "string" }]
   },
   "event": [
     {
@@ -153,6 +157,7 @@
   "variable": [
     { "key": "base_url", "value": "https://hpay.club" },
     { "key": "username", "value": "" },
+    { "key": "api_token", "value": "" },
     { "key": "api_key", "value": "" },
     { "key": "bank_setting_id", "value": "1" },
     { "key": "reference_no", "value": "" },

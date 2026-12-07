@@ -11,7 +11,8 @@ use Illuminate\Http\Request;
 /**
  * Shared bits for the merchant-facing gateway API.
  *
- * Every request carries `username` (the merchant) and `signature`:
+ * Every request sends header `Authorization: Bearer <api_token>` and carries
+ * `username` (the merchant) and `signature` in the body:
  *     signature = sha256( concatenation of the endpoint's fields, in order )
  * where the merchant's api_key is one of those fields and is never sent.
  */
@@ -24,8 +25,13 @@ abstract class GatewayApiController extends Controller
             ->where('username', (string) $request->input('username'))
             ->first();
 
-        if (! $merchant || ! $merchant->api_key) {
+        if (! $merchant || ! $merchant->api_key || ! $merchant->api_token) {
             return $this->fail('Invalid username or signature.', 401);
+        }
+
+        // Header: Authorization: Bearer <api_token>
+        if (! hash_equals($merchant->api_token, (string) $request->bearerToken())) {
+            return $this->fail('Invalid or missing bearer token.', 401);
         }
 
         $expected = hash('sha256', implode('', array_map(

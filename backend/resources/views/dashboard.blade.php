@@ -139,8 +139,9 @@
 @if($me->isMerchant())
 <div class="panel">
     <h2>Your API credentials</h2>
-    <p class="muted">signature = sha256(username + api_key + reference_no + amount). Never send the API key itself.</p>
+    <p class="muted">Send the API token as <code class="k">Authorization: Bearer {api_token}</code>. The API key is never sent — it only goes into signature = sha256(username + api_key + reference_no + amount).</p>
     <div class="field"><label>Username</label><code class="k">{{ $me->username }}</code></div>
+    <div class="field"><label>API token</label><code class="k">{{ $me->api_token }}</code></div>
     <div class="field"><label>API key</label><code class="k">{{ $me->api_key }}</code></div>
 </div>
 @endif
