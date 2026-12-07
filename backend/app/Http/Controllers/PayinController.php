@@ -18,7 +18,7 @@ class PayinController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Payin::with('merchant', 'bankSetting.bank')->latest('id');
+        $query = Payin::with('merchant', 'bankSetting.bank', 'manualUpdateBy')->latest('id');
         $this->scope($query, $request->user());
 
         if ($status = $request->query('status')) {

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Settlement;
 use App\Models\SettlementBank;
 use App\Models\User;
+use App\Services\Activity;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,11 +18,14 @@ class SettlementController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $query = Settlement::with('user', 'settlementBank.bank', 'items.merchant')->latest('id');
+        $query = Settlement::with('user', 'settlementBank.bank', 'items.merchant', 'processor')->latest('id');
         $this->scope($query, $user);
 
         if ($status = $request->query('status')) {
-            $query->where('status', $status);
+            // "Pending" means still waiting: includes ones a staff member is processing.
+            $status === Settlement::STATUS_PENDING
+                ? $query->whereIn('status', [Settlement::STATUS_PENDING, Settlement::STATUS_PROCESSING])
+                : $query->where('status', $status);
         }
 
         // Filter by user: the agent who submitted it, or a merchant included in it.
@@ -163,52 +168,145 @@ class SettlementController extends Controller
         return redirect()->route('settlements.index')->with('ok', 'Settlement submitted and pending approval.');
     }
 
+    /**
+     * Details popup (JSON). When staff open a pending settlement it becomes
+     * "processing" so others can see someone is on it.
+     */
+    public function details(Request $request, Settlement $settlement): JsonResponse
+    {
+        $user = $request->user();
+        $this->authorizeView($user, $settlement);
+        $staff = $user->isStaffSide();
+
+        if ($staff && $settlement->status === Settlement::STATUS_PENDING) {
+            $claimed = Settlement::whereKey($settlement->id)
+                ->where('status', Settlement::STATUS_PENDING)
+                ->update([
+                    'status' => Settlement::STATUS_PROCESSING,
+                    'processing_by' => $user->id,
+                    'processing_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            if ($claimed) {
+                Activity::log('processing', 'Settlement #'.$settlement->id.' opened for processing', $settlement,
+                    ['status' => [Settlement::STATUS_PENDING, Settlement::STATUS_PROCESSING]]);
+            }
+            $settlement->refresh();
+        }
+
+        $settlement->load('user', 'settlementBank.bank', 'items.merchant', 'processor', 'approver');
+        $bank = $settlement->settlementBank;
+        $money = fn ($v) => number_format((float) $v, 2);
+        $canDecide = $staff && $settlement->isOpen();
+
+        return response()->json([
+            'id' => $settlement->id,
+            'status' => $settlement->status,
+            'status_label' => __(ucfirst($settlement->status)),
+            'agent' => $settlement->user?->username,
+            'agent_name' => $settlement->user?->name,
+            'bank' => $bank?->bank?->name,
+            'account_no' => $bank?->account_no,
+            'account_name' => $bank?->fullname,
+            'payin_amount' => $money($settlement->payin_amount),
+            'payout_amount' => $money($settlement->payout_amount),
+            'total_amount' => $money($settlement->total_amount),
+            'submitted_at' => $settlement->created_at->format('Y-m-d H:i:s'),
+            'processing_by' => $settlement->processor?->username,
+            'processing_at' => $settlement->processing_at?->format('Y-m-d H:i:s'),
+            'decided_by' => $settlement->approver?->username,
+            'decided_at' => $settlement->approved_at?->format('Y-m-d H:i:s'),
+            'remark' => $settlement->remark,
+            'items' => $settlement->items->map(fn ($i) => [
+                'merchant' => $i->merchant?->username,
+                'name' => $i->merchant?->name,
+                'payin' => $money($i->payin_amount),
+                'payout' => $money($i->payout_amount),
+                'total' => $money((float) $i->payin_amount + (float) $i->payout_amount),
+            ])->values(),
+            'can_decide' => $canDecide,
+            'approve_url' => $canDecide ? route('settlements.approve', $settlement) : null,
+            'reject_url' => $canDecide ? route('settlements.reject', $settlement) : null,
+        ])->header('Cache-Control', 'no-store');
+    }
+
     public function approve(Request $request, Settlement $settlement): RedirectResponse
     {
         abort_unless($request->user()->isStaffSide(), 403);
-        if ($settlement->status === Settlement::STATUS_PENDING) {
-            $settlement->forceFill([
+
+        $done = DB::transaction(function () use ($request, $settlement) {
+            $row = Settlement::whereKey($settlement->id)->lockForUpdate()->first();
+            if (! $row->isOpen()) {
+                return false;
+            }
+            $row->forceFill([
                 'status' => Settlement::STATUS_APPROVED,
                 'approved_by' => $request->user()->id,
                 'approved_at' => now(),
+                'remark' => $request->input('remark') ?: $row->remark,
             ])->save();
-        }
 
-        return back()->with('ok', 'Settlement approved.');
+            return true;
+        });
+
+        return back()->with('ok', $done
+            ? 'Settlement #'.$settlement->id.' approved.'
+            : 'Settlement #'.$settlement->id.' was already decided.');
     }
 
     public function reject(Request $request, Settlement $settlement): RedirectResponse
     {
         abort_unless($request->user()->isStaffSide(), 403);
+        $request->validate(['remark' => ['nullable', 'string', 'max:500']]);
 
-        if ($settlement->status === Settlement::STATUS_PENDING) {
-            DB::transaction(function () use ($settlement, $request) {
-                // Refund held funds to each merchant.
-                foreach ($settlement->items as $item) {
-                    $merchant = $item->merchant;
-                    if (! $merchant) continue;
-                    $merchant->forceFill([
-                        'payin_wallet' => (float) $merchant->payin_wallet + (float) $item->payin_amount,
-                        'payout_wallet' => (float) $merchant->payout_wallet + (float) $item->payout_amount,
-                        'all_wallet' => (float) $merchant->all_wallet + (float) $item->payin_amount + (float) $item->payout_amount,
-                    ])->save();
+        // Status check and refund in one locked transaction, so a double click can't refund twice.
+        $done = DB::transaction(function () use ($request, $settlement) {
+            $row = Settlement::whereKey($settlement->id)->lockForUpdate()->first();
+            if (! $row->isOpen()) {
+                return false;
+            }
+            foreach ($row->items()->get() as $item) {
+                $merchant = User::whereKey($item->merchant_id)->lockForUpdate()->first();
+                if (! $merchant) {
+                    continue;
                 }
-                $settlement->forceFill([
-                    'status' => Settlement::STATUS_REJECTED,
-                    'approved_by' => $request->user()->id,
-                    'approved_at' => now(),
-                    'remark' => $request->input('remark'),
+                $merchant->forceFill([
+                    'payin_wallet' => (float) $merchant->payin_wallet + (float) $item->payin_amount,
+                    'payout_wallet' => (float) $merchant->payout_wallet + (float) $item->payout_amount,
+                    'all_wallet' => (float) $merchant->all_wallet + (float) $item->payin_amount + (float) $item->payout_amount,
                 ])->save();
-            });
-        }
+            }
+            $row->forceFill([
+                'status' => Settlement::STATUS_REJECTED,
+                'approved_by' => $request->user()->id,
+                'approved_at' => now(),
+                'remark' => $request->input('remark'),
+            ])->save();
 
-        return back()->with('ok', 'Settlement rejected and funds refunded.');
+            return true;
+        });
+
+        return back()->with('ok', $done
+            ? 'Settlement #'.$settlement->id.' rejected and funds refunded.'
+            : 'Settlement #'.$settlement->id.' was already decided.');
+    }
+
+    private function authorizeView(User $user, Settlement $settlement): void
+    {
+        if ($user->isStaffSide()) {
+            return;
+        }
+        if ($user->isMerchant()) {
+            abort_unless($settlement->items()->where('merchant_id', $user->id)->exists(), 403);
+            return;
+        }
+        abort_unless($settlement->user_id === $user->id, 403);
     }
 
     /** Count shown on the sidebar badge. */
     public static function pendingCountFor(User $user): int
     {
-        $q = Settlement::where('status', Settlement::STATUS_PENDING);
+        $q = Settlement::whereIn('status', [Settlement::STATUS_PENDING, Settlement::STATUS_PROCESSING]);
         (new self)->scope($q, $user);
 
         return $q->count();

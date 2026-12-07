@@ -6,7 +6,7 @@
     <form method="GET" class="inline-form">
         <select name="status" onchange="this.form.submit()" style="width:auto;display:inline-block;">
             <option value="">{{ __('All status') }}</option>
-            @foreach(['pending','approved','rejected'] as $s)
+            @foreach(['pending','processing','approved','rejected'] as $s)
                 <option value="{{ $s }}" @selected($status===$s)>{{ __(ucfirst($s)) }}</option>
             @endforeach
         </select>
@@ -41,7 +41,7 @@
     <tbody>
         @foreach($settlements as $s)
         <tr>
-            <td data-label="#">#{{ $s->id }}</td>
+            <td data-label="#"><a href="#" data-settlement="{{ route('settlements.details', $s) }}"><strong>#{{ $s->id }}</strong></a></td>
             <td data-label="Agent">{{ $s->user->username }}</td>
             <td data-label="To bank">{{ $s->settlementBank?->bank?->name ?? '—' }}<div class="muted">{{ $s->settlementBank?->account_no }}</div></td>
             <td data-label="Payin" class="right">{{ number_format($s->payin_amount,2) }}</td>
@@ -51,11 +51,11 @@
             <td data-label="Status"><span class="tag {{ $s->status }}">{{ __(ucfirst($s->status)) }}</span></td>
             <td data-label="Submitted" class="muted">{{ $s->created_at->diffForHumans() }}</td>
             <td class="right actions" style="white-space:nowrap;">
-                @if($canApprove && $s->status === 'pending')
-                <form method="POST" action="{{ route('settlements.approve', $s) }}" class="inline-form">@csrf
-                    <button class="btn sm green">{{ __('Approve') }}</button></form>
-                <form method="POST" action="{{ route('settlements.reject', $s) }}" class="inline-form">@csrf
-                    <button class="btn sm danger">{{ __('Reject') }}</button></form>
+                @php($open = in_array($s->status, ['pending', 'processing'], true))
+                <button type="button" class="btn sm {{ $canApprove && $open ? '' : 'ghost' }}"
+                        data-settlement="{{ route('settlements.details', $s) }}">{{ $canApprove && $open ? __('Process') : __('View') }}</button>
+                @if($s->status === 'processing' && $s->processor)
+                    <div class="muted" style="font-size:11px;margin-top:3px;">{{ __('by') }} {{ $s->processor->username }}</div>
                 @endif
             </td>
         </tr>
@@ -64,4 +64,6 @@
 </table></div>
 <div>{{ $settlements->links() }}</div>
 @endif
+
+@include('partials.settlement-modal')
 @endsection

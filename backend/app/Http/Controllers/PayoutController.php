@@ -15,7 +15,7 @@ class PayoutController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $query = Payout::with('merchant', 'bank')->latest('id');
+        $query = Payout::with('merchant', 'bank', 'manualUpdateBy')->latest('id');
 
         if ($user->isCustomer()) {
             $query->whereIn('user_id', $user->descendantMerchantIds() ?: [0]);

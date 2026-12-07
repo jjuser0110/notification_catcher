@@ -248,6 +248,10 @@
         .right { text-align:right; }
         .tag { display:inline-block; padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:700; letter-spacing:.02em; }
         .tag.pending { background:rgba(251,191,36,.16); color:var(--amber); }
+        .txn-table td { font-size:12.5px; vertical-align:top; }
+        .txn-table td .muted { font-size:11.5px; }
+        .txn-table .nowrap, .txn-table td.num { white-space:nowrap; }
+        .tag.processing { background:rgba(96,165,250,.16); color:#60a5fa; }
         .tag.success,.tag.approved,.tag.on,.tag.payin,.tag.capital { background:rgba(52,211,153,.16); color:var(--green); }
         .tag.failed,.tag.rejected,.tag.off,.tag.payout { background:rgba(248,113,113,.16); color:var(--red); }
         .tag.adjustment { background:var(--accent-soft); color:var(--accent); }

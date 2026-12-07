@@ -85,6 +85,7 @@ Route::middleware('auth')->group(function () {
     // -- Settlements --------------------------------------------------------
     Route::get('/settlements', [SettlementController::class, 'index'])->name('settlements.index');
     Route::get('/settlements/create', [SettlementController::class, 'create'])->name('settlements.create');
+    Route::get('/settlement/{settlement}/details', [SettlementController::class, 'details'])->name('settlements.details');
     Route::post('/settlements', [SettlementController::class, 'store'])->name('settlements.store');
     Route::post('/settlement/{settlement}/approve', [SettlementController::class, 'approve'])
         ->middleware('role:superadmin,admin,staff')->name('settlements.approve');
