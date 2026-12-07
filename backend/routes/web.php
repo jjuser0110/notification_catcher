@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BankAccountRequestController;
 use App\Http\Controllers\BankController;
 use App\Http\Controllers\BankSettingController;
 use App\Http\Controllers\DashboardController;
@@ -79,6 +80,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/bank-settings', [BankSettingController::class, 'index'])->name('bank_settings.index');
         Route::post('/bank-settings', [BankSettingController::class, 'store'])->name('bank_settings.store');
         Route::put('/bank-setting/{bankSetting}', [BankSettingController::class, 'update'])->name('bank_settings.update');
+        Route::get('/bank-requests', [BankAccountRequestController::class, 'index'])->name('bank_requests.index');
         Route::get('/bank-setting/{bankSetting}/logs', [BankSettingController::class, 'logs'])->name('bank_settings.logs');
     });
 

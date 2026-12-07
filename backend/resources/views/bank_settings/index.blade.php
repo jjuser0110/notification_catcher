@@ -59,6 +59,7 @@
             <td><span class="tag {{ $s->is_active ? 'on' : 'off' }}">{{ $s->is_active ? 'Active' : 'Off' }}</span></td>
             <td class="right">
                 <a href="{{ route('bank_settings.logs', $s) }}" class="btn ghost sm">Logs</a>
+                <a href="{{ route('bank_requests.index', ['account' => $s->id]) }}" class="btn ghost sm">Requests</a>
                 <button type="button" class="btn ghost sm" data-modal-open="editAccount{{ $s->id }}">Edit</button>
             </td>
         </tr>

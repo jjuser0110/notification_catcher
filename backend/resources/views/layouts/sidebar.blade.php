@@ -400,6 +400,9 @@
             <a href="{{ route('bank_settings.index') }}" class="nav-link {{ request()->routeIs('bank_settings.*') ? 'active' : '' }}" title="Bank Accounts">
                 {!! hpayIcon('card') !!}<span class="label">Bank Accounts</span>
             </a>
+            <a href="{{ route('bank_requests.index') }}" class="nav-link {{ request()->routeIs('bank_requests.*') ? 'active' : '' }}" title="Bank Requests">
+                {!! hpayIcon('message') !!}<span class="label">Bank Requests</span>
+            </a>
         @endif
         @if($u->isSuperadmin() || $u->isCustomer())
             <a href="{{ route('quota.index') }}" class="nav-link {{ request()->routeIs('quota.*') ? 'active' : '' }}" title="Quota">

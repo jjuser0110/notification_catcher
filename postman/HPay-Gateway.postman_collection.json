@@ -11,7 +11,7 @@
         "type": "text/javascript",
         "exec": [
           "// Fresh reference_no for payin / payout.",
-          "if (pm.request.url.toString().match(/\\/pg\\/(payin|payout)$/)) {",
+          "if (pm.request.url.toString().match(/\\/api\\/(payin|payout)$/)) {",
           "    pm.collectionVariables.set('reference_no', 'REF' + Date.now());",
           "}",
           "",
@@ -58,16 +58,16 @@
           "options": { "raw": { "language": "json" } }
         },
         "url": {
-          "raw": "{{base_url}}/api/pg/bank-account",
+          "raw": "{{base_url}}/api/get_bank_account",
           "host": ["{{base_url}}"],
-          "path": ["api", "pg", "bank-account"]
+          "path": ["api", "get_bank_account"]
         },
-        "description": "Returns one of our payin bank accounts. Accounts rotate: the one used longest ago (by last_api_used_time) is given first, then stamped with the current time.\n\nsignature = sha256(username + api_key)\n\nThe returned bank_setting_id is saved to the collection for the payin request."
+        "description": "Returns one of our payin bank accounts and logs which merchant got which account (Bank Requests page). Accounts rotate: the one used longest ago (by last_api_used_time) is given first, then stamped with the current time.\n\nsignature = sha256(username + api_key)\n\nThe returned bank_setting_id is saved to the collection for the payin request."
       },
       "response": [
         {
           "name": "Success",
-          "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/api/pg/bank-account" } },
+          "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/api/get_bank_account" } },
           "status": "OK",
           "code": 200,
           "_postman_previewlanguage": "json",
@@ -90,16 +90,16 @@
           "options": { "raw": { "language": "json" } }
         },
         "url": {
-          "raw": "{{base_url}}/api/pg/payin",
+          "raw": "{{base_url}}/api/payin",
           "host": ["{{base_url}}"],
-          "path": ["api", "pg", "payin"]
+          "path": ["api", "payin"]
         },
         "description": "Creates a pending payin against the bank account from step 1.\n\nsignature = sha256(username + api_key + reference_no + amount)\n\nreference_no must be unique per merchant. transaction_no is our running number (PI0000000001, …)."
       },
       "response": [
         {
           "name": "Created",
-          "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/api/pg/payin" } },
+          "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/api/payin" } },
           "status": "Created",
           "code": 201,
           "_postman_previewlanguage": "json",
@@ -122,16 +122,16 @@
           "options": { "raw": { "language": "json" } }
         },
         "url": {
-          "raw": "{{base_url}}/api/pg/payout",
+          "raw": "{{base_url}}/api/payout",
           "host": ["{{base_url}}"],
-          "path": ["api", "pg", "payout"]
+          "path": ["api", "payout"]
         },
         "description": "Creates a pending payout. bank_account must be an FPS mobile in the format +852-XXXXXXXX. We generate and store the FPS QR string (qr_string) for the transfer.\n\nsignature = sha256(username + api_key + reference_no + amount)\n\ntransaction_no is our running number (PO0000000001, …)."
       },
       "response": [
         {
           "name": "Created",
-          "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/api/pg/payout" } },
+          "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/api/payout" } },
           "status": "Created",
           "code": 201,
           "_postman_previewlanguage": "json",
@@ -140,7 +140,7 @@
         },
         {
           "name": "Maintenance",
-          "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/api/pg/payout" } },
+          "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/api/payout" } },
           "status": "Service Unavailable",
           "code": 503,
           "_postman_previewlanguage": "json",

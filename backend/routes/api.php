@@ -17,8 +17,8 @@ Route::middleware(AuthenticateDevice::class)->group(function () {
 });
 
 // -- Payment gateway: merchant-facing API (username + sha256 signature) -----
-Route::middleware('throttle:120,1')->prefix('pg')->group(function () {
-    Route::post('/bank-account', [BankAccountApiController::class, 'request']);
+Route::middleware('throttle:120,1')->group(function () {
+    Route::post('/get_bank_account', [BankAccountApiController::class, 'request']);
     Route::post('/payin', [PayinApiController::class, 'store']);
     Route::post('/payout', [PayoutApiController::class, 'store']);
 });

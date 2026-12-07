@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\BankAccountRequest;
 use App\Models\BankSetting;
 use App\Models\Payin;
 use Illuminate\Http\JsonResponse;
@@ -68,6 +69,15 @@ class PayinApiController extends GatewayApiController
             ]);
             $payin->transaction_no = $this->runningNo('PI', $payin->id);
             $payin->save();
+
+            // Link the latest unused bank request for this merchant + account.
+            BankAccountRequest::where('user_id', $merchant->id)
+                ->where('bank_setting_id', $account->id)
+                ->where('status', 'success')
+                ->whereNull('payin_id')
+                ->latest('id')
+                ->limit(1)
+                ->update(['payin_id' => $payin->id]);
 
             return $payin;
         });
