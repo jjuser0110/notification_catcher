@@ -103,9 +103,12 @@
         .sidebar:hover::-webkit-scrollbar-thumb { background:var(--line); background-clip:content-box; }
         .sidebar::-webkit-scrollbar-thumb:hover { background:var(--muted); background-clip:content-box; }
         .brand { padding:20px 20px 10px; }
-        .brand .logo { font-size:25px; font-weight:900; font-style:italic; letter-spacing:-.5px; color:var(--accent); }
-        .brand .logo b { color:var(--text); font-style:normal; }
-        .brand .tag { font-size:10px; letter-spacing:.22em; color:var(--muted); margin-top:3px; font-weight:700; }
+        .brand .logo { display:block; line-height:0; }
+        .brand .logo img { height:52px; width:auto; max-width:100%; }
+        .brand .logo .mark, :root[data-theme="light"] .brand .logo .on-dark { display:none; }
+        .brand .logo .on-light { display:none; }
+        :root[data-theme="light"] .brand .logo .on-light { display:inline-block; }
+        .brand .tag { font-size:10px; letter-spacing:.22em; color:var(--muted); margin-top:4px; font-weight:700; padding-left:6px; }
         .ws-card { margin:6px 14px 10px; padding:12px; display:flex; align-items:center; gap:11px;
             background:var(--panel2); border:1px solid var(--line); border-radius:14px; }
         .ws-card .sq { width:40px; height:40px; border-radius:11px; flex:none; display:flex; align-items:center;
@@ -134,8 +137,8 @@
         body.collapsed .sidebar { width:var(--rail-w); }
         body.collapsed .main { margin-left:var(--rail-w); }
         body.collapsed .brand { text-align:center; padding:18px 0 8px; }
-        body.collapsed .brand .logo { font-size:21px; }
-        body.collapsed .brand .logo b, body.collapsed .brand .tag { display:none; }
+        body.collapsed .brand .logo .full, body.collapsed .brand .tag { display:none !important; }
+        body.collapsed .brand .logo .mark { display:inline-block; height:auto; width:52px; }
         body.collapsed .ws-card { margin:6px auto 10px; padding:0; border:none; background:transparent; justify-content:center; }
         body.collapsed .ws-card .meta { display:none; }
         body.collapsed .nav-link { justify-content:center; padding:11px 0; gap:0; margin:2px 10px; }
@@ -161,8 +164,11 @@
             body.nav-open .overlay { display:block; }
             body.collapsed .sidebar { width:var(--sidebar-w); }
             body.collapsed .brand { text-align:left; padding:20px 20px 10px; }
-            body.collapsed .brand .logo { font-size:25px; }
-            body.collapsed .brand .logo b, body.collapsed .brand .tag { display:inline; }
+            body.collapsed .brand .logo .mark { display:none; }
+            body.collapsed .brand .logo .on-dark { display:inline-block !important; }
+            :root[data-theme="light"] body.collapsed .brand .logo .on-dark { display:none !important; }
+            :root[data-theme="light"] body.collapsed .brand .logo .on-light { display:inline-block !important; }
+            body.collapsed .brand .tag { display:block !important; }
             body.collapsed .ws-card { margin:6px 14px 10px; padding:12px; border:1px solid var(--line); background:var(--panel2); justify-content:flex-start; }
             body.collapsed .ws-card .meta { display:block; }
             body.collapsed .nav-link { justify-content:flex-start; padding:10px 13px; gap:12px; margin:2px 12px; }
@@ -382,7 +388,11 @@
 
 <aside class="sidebar" id="sidebar">
     <div class="brand">
-        <div class="logo">H<b>Pay</b><span class="pw"></span></div>
+        <a href="{{ route('dashboard') }}" class="logo" aria-label="HPay">
+            <img class="full on-dark" src="{{ asset('images/hpay-logo-dark.webp') }}" alt="HPay" width="156" height="52">
+            <img class="full on-light" src="{{ asset('images/hpay-logo-light.webp') }}" alt="HPay" width="156" height="52">
+            <img class="mark" src="{{ asset('images/hpay-mark.webp') }}" alt="HPay" width="52" height="25">
+        </a>
         <div class="tag">{{ __('PAYMENT GATEWAY') }}</div>
     </div>
     <div class="ws-card">

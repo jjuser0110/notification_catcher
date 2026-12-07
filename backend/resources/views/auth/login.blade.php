@@ -14,9 +14,10 @@
         border:1px solid var(--line); border-radius:22px; box-shadow:0 30px 70px rgba(0,0,0,.45); overflow:hidden; }
     .login-top { padding:30px 32px 22px; text-align:center;
         background:linear-gradient(135deg, rgba(228,0,43,.14), rgba(228,0,43,.02)); border-bottom:1px solid var(--line); }
-    .login-top .logo { font-size:40px; font-weight:900; font-style:italic; letter-spacing:-1.5px; line-height:1;
-        color:var(--accent); }
-    .login-top .logo span { color:var(--text); font-style:normal; }
+    .login-top .logo { line-height:0; }
+    .login-top .logo img { height:72px; width:auto; max-width:100%; }
+    .login-top .logo .on-light, :root[data-theme="light"] .login-top .logo .on-dark { display:none; }
+    :root[data-theme="light"] .login-top .logo .on-light { display:inline-block; }
     .login-top .tag { font-size:10px; letter-spacing:.26em; font-weight:800; color:var(--muted); margin-top:7px; }
     .login-body { padding:26px 32px 30px; }
     .login-body h2 { margin:0 0 4px; font-size:18px; }
@@ -54,7 +55,10 @@
     </form>
     <div class="login-card">
         <div class="login-top">
-            <div class="logo">H<span>Pay</span></div>
+            <div class="logo">
+                <img class="on-dark" src="{{ asset('images/hpay-logo-dark.webp') }}" alt="HPay" width="216" height="72">
+                <img class="on-light" src="{{ asset('images/hpay-logo-light.webp') }}" alt="HPay" width="216" height="72">
+            </div>
             <div class="tag">{{ __('PAYMENT GATEWAY') }}</div>
             @php($portal = \App\Support\Portal::current())
             @if($portal === 'staff')<div class="portal-pill">{{ __('Staff portal') }}</div>
