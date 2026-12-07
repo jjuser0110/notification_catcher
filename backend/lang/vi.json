@@ -302,6 +302,8 @@
     "Login failed": "Đăng nhập thất bại",
     "Updated": "Đã cập nhật",
     "Deleted": "Đã xóa",
+    "Pending Settlement": "Quyết toán chờ xử lý",
+    "All users": "Tất cả người dùng",
     "Callback": "Callback",
     "Callback URL": "URL callback",
     "Last callback response": "Phản hồi callback gần nhất",

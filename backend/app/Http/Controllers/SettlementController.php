@@ -17,21 +17,57 @@ class SettlementController extends Controller
     {
         $user = $request->user();
         $query = Settlement::with('user', 'settlementBank.bank', 'items.merchant')->latest('id');
+        $this->scope($query, $user);
 
-        if (! $user->isStaffSide()) {
-            $query->where('user_id', $user->id);
-        }
         if ($status = $request->query('status')) {
             $query->where('status', $status);
+        }
+
+        // Filter by user: the agent who submitted it, or a merchant included in it.
+        $filterUsers = $this->filterUsersFor($user);
+        $userId = (int) $request->query('user_id');
+        if ($userId && $filterUsers->contains('id', $userId)) {
+            $query->where(fn ($w) => $w->where('user_id', $userId)
+                ->orWhereHas('items', fn ($i) => $i->where('merchant_id', $userId)));
+        } else {
+            $userId = null;
         }
 
         return view('settlements.index', [
             'settlements' => $query->paginate(20)->withQueryString(),
             'status' => $status,
+            'userId' => $userId,
+            'filterUsers' => $filterUsers->groupBy('role'),
             'canApprove' => $user->isStaffSide(),
         ]);
     }
 
+    /** Staff see every settlement; an agent sees their own; a merchant sees the ones that include them. */
+    private function scope($query, User $user): void
+    {
+        if ($user->isStaffSide()) {
+            return;
+        }
+        if ($user->isMerchant()) {
+            $query->whereHas('items', fn ($i) => $i->where('merchant_id', $user->id));
+            return;
+        }
+        $query->where('user_id', $user->id);
+    }
+
+    /** Users offered in the filter: staff get every agent and merchant, an agent gets their merchants. */
+    private function filterUsersFor(User $user)
+    {
+        $cols = ['id', 'username', 'name', 'role'];
+        if ($user->isStaffSide()) {
+            return User::whereIn('role', [User::ROLE_CUSTOMER, User::ROLE_MERCHANT])->orderBy('username')->get($cols);
+        }
+        if ($user->isCustomer()) {
+            return User::whereIn('id', $user->descendantMerchantIds() ?: [0])->orderBy('username')->get($cols);
+        }
+
+        return collect();
+    }
     /** Agent (customer) builds a settlement from their merchants' wallets. */
     public function create(Request $request): View
     {
@@ -173,9 +209,8 @@ class SettlementController extends Controller
     public static function pendingCountFor(User $user): int
     {
         $q = Settlement::where('status', Settlement::STATUS_PENDING);
-        if (! $user->isStaffSide()) {
-            $q->where('user_id', $user->id);
-        }
+        (new self)->scope($q, $user);
+
         return $q->count();
     }
 }

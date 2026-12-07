@@ -401,6 +401,7 @@
         @php
             $onPendingPayins = request()->routeIs('payins.index') && request('status') === 'pending';
             $onPendingPayouts = request()->routeIs('payouts.index') && request('status') === 'pending';
+            $onPendingSettlements = request()->routeIs('settlements.index') && request('status') === 'pending';
         @endphp
         <a href="{{ route('payins.index', ['status' => 'pending']) }}" class="nav-link has-badge {{ $onPendingPayins ? 'active' : '' }}" title="{{ __('Pending Payin') }}">
             {!! hpayIcon('payin') !!}<span class="label">{{ __('Pending Payin') }}</span>
@@ -409,6 +410,10 @@
         <a href="{{ route('payouts.index', ['status' => 'pending']) }}" class="nav-link has-badge {{ $onPendingPayouts ? 'active' : '' }}" title="{{ __('Pending Payout') }}">
             {!! hpayIcon('payout') !!}<span class="label">{{ __('Pending Payout') }}</span>
             <span class="badge {{ $pendingPayouts === 0 ? 'zero' : '' }}">{{ $pendingPayouts }}</span>
+        </a>
+        <a href="{{ route('settlements.index', ['status' => 'pending']) }}" class="nav-link has-badge {{ $onPendingSettlements ? 'active' : '' }}" title="{{ __('Pending Settlement') }}">
+            {!! hpayIcon('settle') !!}<span class="label">{{ __('Pending Settlement') }}</span>
+            <span class="badge {{ ($sidebarPending ?? 0) === 0 ? 'zero' : '' }}">{{ $sidebarPending ?? 0 }}</span>
         </a>
         @if($u->isStaffSide())
             <a href="{{ route('bank_settings.index') }}" class="nav-link {{ request()->routeIs('bank_settings.*') ? 'active' : '' }}" title="{{ __('Bank Accounts') }}">
@@ -431,9 +436,8 @@
                 {!! hpayIcon('sliders') !!}<span class="label">{{ __('Quota') }}</span>
             </a>
         @endif
-        <a href="{{ route('settlements.index') }}" class="nav-link has-badge {{ request()->routeIs('settlements.*') ? 'active' : '' }}" title="{{ __('Settlements') }}">
+        <a href="{{ route('settlements.index') }}" class="nav-link {{ request()->routeIs('settlements.*') && ! $onPendingSettlements ? 'active' : '' }}" title="{{ __('Settlements') }}">
             {!! hpayIcon('settle') !!}<span class="label">{{ __('Settlements') }}</span>
-            <span class="badge {{ ($sidebarPending ?? 0) === 0 ? 'zero' : '' }}">{{ $sidebarPending ?? 0 }}</span>
         </a>
         @if($u->isStaffSide() || $u->isCustomer())
             <a href="{{ route('settlement_banks.index') }}" class="nav-link {{ request()->routeIs('settlement_banks.*') ? 'active' : '' }}" title="{{ __('Customer Banks') }}">

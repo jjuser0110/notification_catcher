@@ -337,6 +337,8 @@ return [
     'Login failed' => ['登录失败', '登入失敗', 'Log masuk gagal', 'Đăng nhập thất bại'],
     'Updated' => ['已更新', '已更新', 'Dikemas kini', 'Đã cập nhật'],
     'Deleted' => ['已删除', '已刪除', 'Dipadam', 'Đã xóa'],
+    'Pending Settlement' => ['待处理结算', '待處理結算', 'Penyelesaian Belum Selesai', 'Quyết toán chờ xử lý'],
+    'All users' => ['所有用户', '所有用戶', 'Semua pengguna', 'Tất cả người dùng'],
     'Callback' => ['回调', '回調', 'Panggilan balik', 'Callback'],
     'Callback URL' => ['回调地址', '回調地址', 'URL panggilan balik', 'URL callback'],
     'Last callback response' => ['最近回调响应', '最近回調回應', 'Respons panggilan balik terakhir', 'Phản hồi callback gần nhất'],

@@ -10,6 +10,20 @@
                 <option value="{{ $s }}" @selected($status===$s)>{{ __(ucfirst($s)) }}</option>
             @endforeach
         </select>
+        @if($filterUsers->isNotEmpty())
+        <select name="user_id" onchange="this.form.submit()" style="width:auto;max-width:220px;display:inline-block;" aria-label="{{ __('User') }}">
+            <option value="">{{ __('All users') }}</option>
+            @foreach(['customer' => __('Customers'), 'merchant' => __('Merchants')] as $role => $label)
+                @if($filterUsers->has($role))
+                <optgroup label="{{ $label }}">
+                    @foreach($filterUsers[$role] as $fu)
+                        <option value="{{ $fu->id }}" @selected($userId === $fu->id)>{{ $fu->username }}{{ $fu->name && $fu->name !== $fu->username ? ' — '.$fu->name : '' }}</option>
+                    @endforeach
+                </optgroup>
+                @endif
+            @endforeach
+        </select>
+        @endif
     </form>
     @if(auth()->user()->isCustomer())
         <a href="{{ route('settlements.create') }}" class="btn">{{ __('+ New settlement') }}</a>

@@ -302,6 +302,8 @@
     "Login failed": "登录失败",
     "Updated": "已更新",
     "Deleted": "已删除",
+    "Pending Settlement": "待处理结算",
+    "All users": "所有用户",
     "Callback": "回调",
     "Callback URL": "回调地址",
     "Last callback response": "最近回调响应",

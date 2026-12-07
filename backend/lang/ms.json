@@ -302,6 +302,8 @@
     "Login failed": "Log masuk gagal",
     "Updated": "Dikemas kini",
     "Deleted": "Dipadam",
+    "Pending Settlement": "Penyelesaian Belum Selesai",
+    "All users": "Semua pengguna",
     "Callback": "Panggilan balik",
     "Callback URL": "URL panggilan balik",
     "Last callback response": "Respons panggilan balik terakhir",
