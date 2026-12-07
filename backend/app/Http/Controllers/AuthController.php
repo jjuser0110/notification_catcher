@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\LoginLog;
 use App\Services\Activity;
+use App\Support\Portal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,8 +24,12 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        // Only active users may sign in.
+        // Only active users may sign in, and only on the portal for their role
+        // (staff portal: superadmin/admin/staff; agent portal: customer/merchant).
         $credentials['is_active'] = 1;
+        if ($roles = Portal::roles($request)) {
+            $credentials[] = fn ($query) => $query->whereIn('role', $roles);
+        }
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
@@ -36,7 +41,8 @@ class AuthController extends Controller
             return redirect()->intended('/');
         }
 
-        Activity::log('login_failed', 'Failed sign-in for username "'.mb_substr($request->input('username'), 0, 100).'"');
+        Activity::log('login_failed', 'Failed sign-in for username "'.mb_substr($request->input('username'), 0, 100).'"'
+            .(($portal = Portal::current($request)) ? ' on the '.$portal.' portal' : ''));
 
         return back()->withErrors([
             'username' => 'The username or password is incorrect, or the account is disabled.',

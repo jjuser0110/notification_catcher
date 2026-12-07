@@ -15,7 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo('/');
-        $middleware->web(append: [\App\Http\Middleware\SetLocale::class, \App\Http\Middleware\TrackLastSeen::class]);
+        $middleware->web(append: [\App\Http\Middleware\EnforcePortal::class, \App\Http\Middleware\SetLocale::class, \App\Http\Middleware\TrackLastSeen::class]);
+        $middleware->api(prepend: [\App\Http\Middleware\EnforcePortal::class.':api']);
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
         ]);

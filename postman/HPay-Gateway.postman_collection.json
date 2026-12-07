@@ -155,7 +155,7 @@
     }
   ],
   "variable": [
-    { "key": "base_url", "value": "https://hpay.club" },
+    { "key": "base_url", "value": "https://api.hpay.club" },
     { "key": "username", "value": "" },
     { "key": "api_token", "value": "" },
     { "key": "api_key", "value": "" },

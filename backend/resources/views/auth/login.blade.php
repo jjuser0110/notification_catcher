@@ -39,6 +39,8 @@
     .login-lang { position:absolute; top:20px; right:20px; z-index:2; margin:0; }
     .login-lang select { padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel);
         color:var(--text); font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
+    .portal-pill { display:inline-block; margin-top:10px; padding:4px 12px; border-radius:999px; font-size:11.5px; font-weight:700;
+        color:var(--accent); background:rgba(228,0,43,.12); border:1px solid rgba(228,0,43,.3); }
     .login-foot { text-align:center; color:var(--muted); font-size:11.5px; margin-top:18px; letter-spacing:.02em; }
 </style>
 
@@ -54,6 +56,9 @@
         <div class="login-top">
             <div class="logo">H<span>Pay</span></div>
             <div class="tag">{{ __('PAYMENT GATEWAY') }}</div>
+            @php($portal = \App\Support\Portal::current())
+            @if($portal === 'staff')<div class="portal-pill">{{ __('Staff portal') }}</div>
+            @elseif($portal === 'agent')<div class="portal-pill">{{ __('Agent & merchant portal') }}</div>@endif
         </div>
         <div class="login-body">
             <h2>{{ __('Welcome back') }}</h2>
