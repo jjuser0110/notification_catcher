@@ -17,9 +17,9 @@
 </div>
 
 @if($settlements->isEmpty())
-    <div class="panel muted" style="text-align:center;">No settlements yet.</div>
+    <div class="empty">No settlements yet.</div>
 @else
-<table>
+<div class="table-wrap"><table>
     <thead>
         <tr><th>#</th><th>Agent</th><th>To bank</th><th class="right">Payin</th><th class="right">Payout</th>
             <th class="right">Total</th><th>Merchants</th><th>Status</th><th>Submitted</th><th class="right"></th></tr>
@@ -47,7 +47,7 @@
         </tr>
         @endforeach
     </tbody>
-</table>
+</table></div>
 <div>{{ $settlements->links() }}</div>
 @endif
 @endsection

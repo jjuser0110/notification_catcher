@@ -22,9 +22,9 @@
 </form>
 
 @if($messages->isEmpty())
-    <div class="panel muted" style="text-align:center;">No messages match.</div>
+    <div class="empty">No messages match.</div>
 @else
-<table>
+<div class="table-wrap"><table>
     <thead><tr><th>Type</th><th>Phone</th><th>App / Sender</th><th>Content</th><th>Received</th></tr></thead>
     <tbody>
         @foreach($messages as $message)
@@ -46,7 +46,7 @@
         </tr>
         @endforeach
     </tbody>
-</table>
+</table></div>
 <div>{{ $messages->links() }}</div>
 @endif
 @endsection

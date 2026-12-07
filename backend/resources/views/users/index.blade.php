@@ -13,14 +13,15 @@
 </div>
 
 @if($users->isEmpty())
-    <div class="panel muted" style="text-align:center;">No {{ $role }}s yet.</div>
+    <div class="empty">No {{ $role }}s yet.</div>
 @else
-<table>
+<div class="table-wrap"><table>
     <thead>
         <tr>
             <th>Username</th><th>Name</th><th>Parent</th>
             @if($hasRate)<th class="right">Payin %</th><th class="right">Payout %</th>@endif
             <th class="right">Payin wallet</th><th class="right">Payout wallet</th>
+            @if($hasRate)<th>Payin</th><th>Payout</th>@endif
             <th>Status</th><th>Last login</th><th class="right">Actions</th>
         </tr>
     </thead>
@@ -36,6 +37,10 @@
             @endif
             <td data-label="Payin wallet" class="right">{{ number_format($user->payin_wallet,2) }}</td>
             <td data-label="Payout wallet" class="right">{{ number_format($user->payout_wallet,2) }}</td>
+            @if($hasRate)
+                <td><span class="tag {{ $user->payin_enabled ? 'on' : 'off' }}">{{ $user->payin_enabled ? 'On' : 'Off' }}</span></td>
+                <td><span class="tag {{ $user->payout_enabled ? 'on' : 'off' }}">{{ $user->payout_enabled ? 'On' : 'Off' }}</span></td>
+            @endif
             <td data-label="Status"><span class="tag {{ $user->is_active ? 'on' : 'off' }}">{{ $user->is_active ? 'Active' : 'Disabled' }}</span></td>
             <td data-label="Last login" class="muted">{{ $user->last_login_at?->diffForHumans() ?? 'never' }}</td>
             <td class="right actions" style="white-space:nowrap;">
@@ -47,7 +52,7 @@
         </tr>
         @endforeach
     </tbody>
-</table>
+</table></div>
 <div>{{ $users->links() }}</div>
 @endif
 @endsection

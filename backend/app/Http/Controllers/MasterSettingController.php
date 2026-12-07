@@ -24,9 +24,11 @@ class MasterSettingController extends Controller
             'payout_default_rate' => ['required', 'numeric', 'between:0,100'],
             'payout_max_rate' => ['required', 'numeric', 'between:0,100'],
         ]);
+        $data['payin_enabled'] = $request->boolean('payin_enabled');
+        $data['payout_enabled'] = $request->boolean('payout_enabled');
 
         MasterSetting::current()->update($data);
 
-        return back()->with('ok', 'Master rate settings saved.');
+        return back()->with('ok', 'Master settings saved.');
     }
 }

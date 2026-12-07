@@ -15,14 +15,10 @@ class DatabaseSeeder extends Seeder
         // Master rate bands (payin 100/98/95, payout 0/2/5).
         MasterSetting::current();
 
-        // Malaysian banks.
-        $banks = [
-            'Maybank', 'CIMB Bank', 'Public Bank', 'Hong Leong Bank', 'RHB Bank',
-            'AmBank', 'Bank Islam', 'Bank Rakyat', 'Affin Bank', 'Alliance Bank',
-            'OCBC Bank', 'HSBC Bank', 'Standard Chartered', 'UOB Bank', 'Agrobank',
-        ];
-        foreach ($banks as $name) {
-            Bank::firstOrCreate(['name' => $name], ['is_active' => true]);
+        // Banks (name => bank_code used in payout / FPS QR).
+        $banks = ['FPS' => '935'];
+        foreach ($banks as $name => $code) {
+            Bank::firstOrCreate(['name' => $name], ['code' => $code, 'is_active' => true]);
         }
 
         // Super admin login (from .env ADMIN_USERNAME / ADMIN_PASSWORD).

@@ -20,7 +20,7 @@
     </div>
 </div>
 
-<table>
+<div class="table-wrap"><table>
     <thead><tr><th>Name</th><th>Code</th><th class="right">Accounts</th><th>Status</th><th class="right"></th></tr></thead>
     <tbody>
         @foreach($banks as $bank)
@@ -36,6 +36,6 @@
         </tr>
         @endforeach
     </tbody>
-</table>
+</table></div>
 <div>{{ $banks->links() }}</div>
 @endsection

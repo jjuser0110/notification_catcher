@@ -12,21 +12,20 @@
         <div class="modal-body">
             <form method="POST" action="{{ route('bank_settings.store') }}">
                 @csrf
-                <div class="row">
+                <div class="form-grid">
                     <div class="field"><label>Bank</label>
                         <select name="bank_id" required>
-                            @foreach($banks as $b)<option value="{{ $b->id }}" @selected(old('bank_id') == $b->id)>{{ $b->name }}</option>@endforeach
+                            @foreach($banks as $b)<option value="{{ $b->id }}" @selected(old('bank_id') == $b->id)>{{ $b->name }}{{ $b->code ? ' ('.$b->code.')' : '' }}</option>@endforeach
                         </select></div>
                     <div class="field"><label>Account holder</label><input type="text" name="fullname" value="{{ old('fullname') }}" required></div>
+                    <div class="field"><label>Account number</label><input type="text" name="account_no" value="{{ old('account_no') }}" required placeholder="+852-XXXXXXXX"></div>
+                    <div class="field"><label>Capital</label><input type="number" step="0.01" min="0" name="amount" value="{{ old('amount', 0) }}">
+                        <div class="hint">Opening balance, logged as capital</div></div>
                 </div>
-                <div class="row">
-                    <div class="field"><label>Account number</label><input type="text" name="account_no" value="{{ old('account_no') }}" required></div>
-                    <div class="field"><label>Amount / limit</label><input type="number" step="0.01" name="amount" value="{{ old('amount', 0) }}"></div>
-                </div>
-                <div class="row" style="align-items:center;margin-bottom:16px;">
-                    <label style="display:flex;align-items:center;gap:6px;width:auto;"><input type="checkbox" name="for_payin" value="1" checked style="width:auto;"> For payin</label>
-                    <label style="display:flex;align-items:center;gap:6px;width:auto;"><input type="checkbox" name="for_payout" value="1" style="width:auto;"> For payout</label>
-                    <label style="display:flex;align-items:center;gap:6px;width:auto;"><input type="checkbox" name="is_active" value="1" checked style="width:auto;"> Active</label>
+                <div class="switches">
+                    <label class="switch"><input type="checkbox" name="for_payin" value="1" checked><span>Payin</span></label>
+                    <label class="switch"><input type="checkbox" name="for_payout" value="1"><span>Payout</span></label>
+                    <label class="switch"><input type="checkbox" name="is_active" value="1" checked><span>Active</span></label>
                 </div>
                 <button class="btn" type="submit">Add account</button>
             </form>
@@ -35,24 +34,66 @@
 </div>
 
 @if($settings->isEmpty())
-    <div class="panel muted" style="text-align:center;">No bank accounts yet.</div>
+    <div class="empty">No bank accounts yet.</div>
 @else
-<table>
-    <thead><tr><th>Bank</th><th>Account</th><th>Holder</th><th class="right">Amount</th><th>Use</th><th>Status</th><th>By</th></tr></thead>
+<div class="table-wrap"><table>
+    <thead><tr>
+        <th>#</th><th>Bank</th><th>Account</th><th>Holder</th><th class="right">Balance</th>
+        <th class="right">Today</th><th class="right">Today #</th><th class="right">Month</th><th class="right">Month #</th>
+        <th>Last API used</th><th>Use</th><th>Status</th><th class="right"></th>
+    </tr></thead>
     <tbody>
         @foreach($settings as $s)
         <tr>
-            <td data-label="Bank">{{ $s->bank?->name ?? '—' }}</td>
-            <td data-label="Account">{{ $s->account_no }}</td>
-            <td data-label="Holder">{{ $s->fullname }}</td>
-            <td data-label="Amount" class="right">{{ number_format($s->amount,2) }}</td>
-            <td data-label="Use" class="muted">{{ $s->for_payin ? 'Payin' : '' }} {{ $s->for_payout ? 'Payout' : '' }}</td>
-            <td data-label="Status"><span class="tag {{ $s->is_active ? 'on' : 'off' }}">{{ $s->is_active ? 'Active' : 'Off' }}</span></td>
-            <td data-label="By" class="muted">{{ $s->creator?->username ?? '—' }}</td>
+            <td class="muted">{{ $s->id }}</td>
+            <td>{{ $s->bank?->name ?? '—' }}</td>
+            <td><strong>{{ $s->account_no }}</strong></td>
+            <td>{{ $s->fullname }}</td>
+            <td class="right num"><strong>{{ number_format($s->amount, 2) }}</strong></td>
+            <td class="right num">{{ number_format($s->daily_amount, 2) }}</td>
+            <td class="right num">{{ $s->daily_count }}</td>
+            <td class="right num">{{ number_format($s->monthly_amount, 2) }}</td>
+            <td class="right num">{{ $s->monthly_count }}</td>
+            <td class="muted">{{ $s->last_api_used_time?->format('Y-m-d H:i:s') ?? 'never' }}</td>
+            <td class="muted">{{ trim(($s->for_payin ? 'Payin ' : '').($s->for_payout ? 'Payout' : '')) ?: '—' }}</td>
+            <td><span class="tag {{ $s->is_active ? 'on' : 'off' }}">{{ $s->is_active ? 'Active' : 'Off' }}</span></td>
+            <td class="right">
+                <a href="{{ route('bank_settings.logs', $s) }}" class="btn ghost sm">Logs</a>
+                <button type="button" class="btn ghost sm" data-modal-open="editAccount{{ $s->id }}">Edit</button>
+            </td>
         </tr>
         @endforeach
     </tbody>
-</table>
-<div>{{ $settings->links() }}</div>
+</table></div>
+{{ $settings->links() }}
+
+@foreach($settings as $s)
+<div class="modal-overlay" id="editAccount{{ $s->id }}">
+    <div class="modal">
+        <div class="modal-head"><h2>Edit account #{{ $s->id }}</h2><button type="button" class="modal-close" data-modal-close>&times;</button></div>
+        <div class="modal-body">
+            <form method="POST" action="{{ route('bank_settings.update', $s) }}">
+                @csrf @method('PUT')
+                <div class="form-grid">
+                    <div class="field"><label>Bank</label>
+                        <select name="bank_id" required>
+                            @foreach($banks as $b)<option value="{{ $b->id }}" @selected($s->bank_id == $b->id)>{{ $b->name }}</option>@endforeach
+                        </select></div>
+                    <div class="field"><label>Account holder</label><input type="text" name="fullname" value="{{ $s->fullname }}" required></div>
+                    <div class="field"><label>Account number</label><input type="text" name="account_no" value="{{ $s->account_no }}" required></div>
+                    <div class="field"><label>Balance</label><input type="number" step="0.01" min="0" name="amount" value="{{ $s->amount }}">
+                        <div class="hint">A change is logged as an adjustment</div></div>
+                </div>
+                <div class="switches">
+                    <label class="switch"><input type="checkbox" name="for_payin" value="1" @checked($s->for_payin)><span>Payin</span></label>
+                    <label class="switch"><input type="checkbox" name="for_payout" value="1" @checked($s->for_payout)><span>Payout</span></label>
+                    <label class="switch"><input type="checkbox" name="is_active" value="1" @checked($s->is_active)><span>Active</span></label>
+                </div>
+                <button class="btn" type="submit">Save changes</button>
+            </form>
+        </div>
+    </div>
+</div>
+@endforeach
 @endif
 @endsection

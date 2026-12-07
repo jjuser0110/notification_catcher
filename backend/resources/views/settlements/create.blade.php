@@ -9,7 +9,7 @@
     <div class="panel err flash">You need to add a settlement bank first.
         <a href="{{ route('settlement_banks.index') }}">Add one →</a></div>
 @elseif($merchants->isEmpty())
-    <div class="panel muted" style="text-align:center;">You have no merchants to settle.</div>
+    <div class="empty">You have no merchants to settle.</div>
 @else
 <form method="POST" action="{{ route('settlements.store') }}">
     @csrf
@@ -25,7 +25,7 @@
 
     <div class="panel">
         <h2>Choose amounts per merchant</h2>
-        <table>
+        <div class="table-wrap"><table>
             <thead><tr><th>Merchant</th><th class="right">Payin wallet</th><th class="right">Payin amount</th>
                 <th class="right">Payout wallet</th><th class="right">Payout amount</th></tr></thead>
             <tbody>
@@ -41,7 +41,7 @@
                 </tr>
                 @endforeach
             </tbody>
-        </table>
+        </table></div>
         <div style="margin-top:16px;"><button class="btn" type="submit">Submit settlement</button></div>
     </div>
 </form>

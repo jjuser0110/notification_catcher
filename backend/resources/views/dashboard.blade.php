@@ -10,9 +10,19 @@
             <div class="hero-value"><span class="cur">MYR</span>{{ number_format($stats['payin_today'], 2) }}</div>
             <div class="hero-sub">{{ $stats['pending_payins'] }} pending · available balance MYR {{ number_format($stats['all_wallet'], 2) }}</div>
         </div>
-        <div class="hero-chip">
-            <div class="k">Pending settlements</div>
-            <div class="v">{{ $stats['pending_settlements'] }}</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <div class="hero-chip">
+                <div class="k">Payin</div>
+                <div class="v" style="font-size:15px;">{{ $settings->payin_enabled && ($me->isStaffSide() || $me->serviceEnabled('payin')) ? '● Live' : '○ Off' }}</div>
+            </div>
+            <div class="hero-chip">
+                <div class="k">Payout</div>
+                <div class="v" style="font-size:15px;">{{ $settings->payout_enabled && ($me->isStaffSide() || $me->serviceEnabled('payout')) ? '● Live' : '○ Off' }}</div>
+            </div>
+            <div class="hero-chip">
+                <div class="k">Pending settlements</div>
+                <div class="v">{{ $stats['pending_settlements'] }}</div>
+            </div>
         </div>
     </div>
 </div>
@@ -81,12 +91,57 @@
     </div>
 </div>
 
+<div class="dash-grid">
+    <div class="panel flush">
+        <div class="panel-head"><h2>Recent payins</h2><a href="{{ route('payins.index') }}" class="btn ghost sm">View all</a></div>
+        @if($recentPayins->isEmpty())
+            <div class="muted" style="padding:22px 16px;text-align:center;">No payins yet.</div>
+        @else
+        <div class="table-wrap bare"><table>
+            <thead><tr><th>Txn No</th><th>Merchant</th><th class="right">Amount</th><th>Status</th><th>Time</th></tr></thead>
+            <tbody>
+            @foreach($recentPayins as $p)
+                <tr>
+                    <td><a href="{{ route('payins.show', $p) }}">{{ $p->transaction_no }}</a></td>
+                    <td>{{ $p->merchant?->username }}</td>
+                    <td class="right num">{{ number_format($p->amount, 2) }}</td>
+                    <td><span class="tag {{ $p->status }}">{{ ucfirst($p->status) }}</span></td>
+                    <td class="muted">{{ $p->created_at->format('m-d H:i') }}</td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table></div>
+        @endif
+    </div>
+    <div class="panel flush">
+        <div class="panel-head"><h2>Recent payouts</h2><a href="{{ route('payouts.index') }}" class="btn ghost sm">View all</a></div>
+        @if($recentPayouts->isEmpty())
+            <div class="muted" style="padding:22px 16px;text-align:center;">No payouts yet.</div>
+        @else
+        <div class="table-wrap bare"><table>
+            <thead><tr><th>Txn No</th><th>Account</th><th class="right">Amount</th><th>Status</th><th>Time</th></tr></thead>
+            <tbody>
+            @foreach($recentPayouts as $p)
+                <tr>
+                    <td><strong>{{ $p->transaction_no }}</strong></td>
+                    <td>{{ $p->bank_account }}</td>
+                    <td class="right num">{{ number_format($p->amount, 2) }}</td>
+                    <td><span class="tag {{ $p->status }}">{{ ucfirst($p->status) }}</span></td>
+                    <td class="muted">{{ $p->created_at->format('m-d H:i') }}</td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table></div>
+        @endif
+    </div>
+</div>
+
 @if($me->isMerchant())
 <div class="panel">
     <h2>Your API credentials</h2>
-    <p class="muted">Use these to create payins from your system (<code class="k">POST /api/pg/payin</code>).</p>
-    <div class="field"><label>X-API-KEY</label><code class="k">{{ $me->api_key }}</code></div>
-    <div class="field"><label>X-API-TOKEN</label><code class="k">{{ $me->api_token }}</code></div>
+    <p class="muted">signature = sha256(username + api_key + reference_no + amount). Never send the API key itself.</p>
+    <div class="field"><label>Username</label><code class="k">{{ $me->username }}</code></div>
+    <div class="field"><label>API key</label><code class="k">{{ $me->api_key }}</code></div>
 </div>
 @endif
 @endsection

@@ -29,9 +29,9 @@
 </div>
 
 @if($settlementBanks->isEmpty())
-    <div class="panel muted" style="text-align:center;">No settlement banks yet.</div>
+    <div class="empty">No settlement banks yet.</div>
 @else
-<table>
+<div class="table-wrap"><table>
     <thead><tr><th>Bank</th><th>Account name</th><th>Account no</th><th>Status</th><th class="right"></th></tr></thead>
     <tbody>
         @foreach($settlementBanks as $sb)
@@ -49,6 +49,6 @@
         </tr>
         @endforeach
     </tbody>
-</table>
+</table></div>
 @endif
 @endsection

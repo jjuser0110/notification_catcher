@@ -26,7 +26,7 @@ class SettlementController extends Controller
         }
 
         return view('settlements.index', [
-            'settlements' => $query->paginate(10)->withQueryString(),
+            'settlements' => $query->paginate(20)->withQueryString(),
             'status' => $status,
             'canApprove' => $user->isStaffSide(),
         ]);

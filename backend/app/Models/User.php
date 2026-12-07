@@ -39,7 +39,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'name', 'username', 'email', 'password', 'role', 'parent_id', 'is_active', 'theme',
-        'last_login_at', 'payin_rate', 'payout_rate',
+        'last_login_at', 'payin_rate', 'payout_rate', 'payin_enabled', 'payout_enabled',
         'payin_wallet', 'payout_wallet', 'all_wallet', 'quota',
         'api_token', 'api_key',
     ];
@@ -57,6 +57,8 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'payin_rate' => 'decimal:2',
             'payout_rate' => 'decimal:2',
+            'payin_enabled' => 'boolean',
+            'payout_enabled' => 'boolean',
             'payin_wallet' => 'decimal:2',
             'payout_wallet' => 'decimal:2',
             'all_wallet' => 'decimal:2',
@@ -94,6 +96,11 @@ class User extends Authenticatable
     public function settlementBanks(): HasMany
     {
         return $this->hasMany(SettlementBank::class);
+    }
+
+    public function payouts(): HasMany
+    {
+        return $this->hasMany(Payout::class);
     }
 
     public function settlements(): HasMany
@@ -169,5 +176,23 @@ class User extends Authenticatable
         return User::whereIn('parent_id', $ids)
             ->where('role', self::ROLE_MERCHANT)
             ->pluck('id')->all();
+    }
+
+    /**
+     * Whether this user may use payin / payout right now: the service must be
+     * switched on for the user and for every customer above it in the tree.
+     */
+    public function serviceEnabled(string $service): bool
+    {
+        $column = $service === 'payout' ? 'payout_enabled' : 'payin_enabled';
+        $node = $this;
+        $guard = 0;
+        while ($node && $guard++ < 50) {
+            if ($node->hasRate() && ! $node->{$column}) {
+                return false;
+            }
+            $node = $node->parent;
+        }
+        return true;
     }
 }

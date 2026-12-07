@@ -17,6 +17,8 @@ class MasterSetting extends Model
     protected function casts(): array
     {
         return [
+            'payin_enabled' => 'boolean',
+            'payout_enabled' => 'boolean',
             'payin_cost_rate' => 'decimal:2',
             'payin_default_rate' => 'decimal:2',
             'payin_max_rate' => 'decimal:2',

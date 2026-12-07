@@ -44,9 +44,9 @@
 </div>
 
 @if($logs->isEmpty())
-    <div class="panel muted" style="text-align:center;">No quota granted yet.</div>
+    <div class="empty">No quota granted yet.</div>
 @else
-<table>
+<div class="table-wrap"><table>
     <thead><tr><th>When</th><th>From</th><th>To</th><th class="right">Amount</th><th class="right">Balance after</th><th>By</th></tr></thead>
     <tbody>
         @foreach($logs as $log)
@@ -61,7 +61,7 @@
         </tr>
         @endforeach
     </tbody>
-</table>
+</table></div>
 <div>{{ $logs->links() }}</div>
 @endif
 @endsection

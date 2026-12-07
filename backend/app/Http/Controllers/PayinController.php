@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Payin;
 use App\Models\User;
+use App\Services\BankLedger;
 use App\Services\PayinService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,7 @@ class PayinController extends Controller
         }
 
         return view('payins.index', [
-            'payins' => $query->paginate(10)->withQueryString(),
+            'payins' => $query->paginate(20)->withQueryString(),
             'status' => $status,
         ]);
     }
@@ -55,6 +56,8 @@ class PayinController extends Controller
             ])->save();
 
             PayinService::distribute($payin);
+            // Money landed in our bank account: update its balance, counters and log.
+            BankLedger::creditPayin($payin, $request->user()->id);
         }
 
         return back()->with('ok', 'Payin '.$payin->transaction_no.' approved and split to wallets.');

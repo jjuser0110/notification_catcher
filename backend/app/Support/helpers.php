@@ -14,6 +14,7 @@ if (!function_exists('hpayIcon')) {
             'user'      => '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/>',
             'store'     => '<path d="M4 9l1.2-4.5h13.6L20 9"/><path d="M5 9v10h14V9"/><path d="M4 9a2 2 0 004 0 2 2 0 004 0 2 2 0 004 0 2 2 0 004 0"/><path d="M10 19v-5h4v5"/>',
             'payin'     => '<path d="M12 3v11"/><path d="M8 10l4 4 4-4"/><rect x="4" y="18" width="16" height="3" rx="1"/>',
+            'payout'    => '<path d="M12 14V3"/><path d="M8 7l4-4 4 4"/><rect x="4" y="18" width="16" height="3" rx="1"/>',
             'settle'    => '<path d="M4 8h12l-3-3"/><path d="M20 16H8l3 3"/>',
             'bank'      => '<path d="M3 9l9-5 9 5"/><path d="M5 9.5v8M9.5 9.5v8M14.5 9.5v8M19 9.5v8"/><path d="M3.5 21h17"/>',
             'card'      => '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18"/>',

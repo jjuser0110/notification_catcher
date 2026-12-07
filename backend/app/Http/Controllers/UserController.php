@@ -40,7 +40,7 @@ class UserController extends Controller
                 ->orWhere('name', 'like', "%{$search}%"));
         }
 
-        $users = $query->paginate(10)->withQueryString();
+        $users = $query->paginate(20)->withQueryString();
 
         return view('users.index', [
             'users' => $users,
@@ -80,11 +80,19 @@ class UserController extends Controller
             'quota' => 0,
         ];
 
-        // Rates apply to customer & merchant only.
-        if (in_array($role, [User::ROLE_CUSTOMER, User::ROLE_MERCHANT], true)) {
+        // Rates + payin/payout switches apply to customer & merchant only.
+        if ($role === User::ROLE_MERCHANT) {
+            // A merchant always follows its customer's rate.
+            $attributes['payin_rate'] = $viewer->payin_rate;
+            $attributes['payout_rate'] = $viewer->payout_rate;
+        } elseif ($role === User::ROLE_CUSTOMER) {
             [$payin, $payout] = $this->validateRates($request, $viewer);
             $attributes['payin_rate'] = $payin;
             $attributes['payout_rate'] = $payout;
+        }
+        if (in_array($role, [User::ROLE_CUSTOMER, User::ROLE_MERCHANT], true)) {
+            $attributes['payin_enabled'] = $request->boolean('payin_enabled');
+            $attributes['payout_enabled'] = $request->boolean('payout_enabled');
         }
 
         // Merchants get API credentials automatically.
@@ -122,15 +130,31 @@ class UserController extends Controller
 
         $user->name = $data['name'];
 
-        if ($user->hasRate()) {
+        if ($user->isCustomer()) {
             // Validate against the creator of this user (its parent), falling back to viewer.
             $creator = $user->parent ?: $viewer;
             [$payin, $payout] = $this->validateRates($request, $creator);
             $user->payin_rate = $payin;
             $user->payout_rate = $payout;
+        } elseif ($user->isMerchant() && $user->parent) {
+            // Merchant rate is not editable: it mirrors its customer.
+            $user->payin_rate = $user->parent->payin_rate;
+            $user->payout_rate = $user->parent->payout_rate;
+        }
+        if ($user->hasRate()) {
+            $user->payin_enabled = $request->boolean('payin_enabled');
+            $user->payout_enabled = $request->boolean('payout_enabled');
         }
 
         $user->save();
+
+        // Keep this customer's merchants on the same rate.
+        if ($user->isCustomer()) {
+            $user->merchants()->update([
+                'payin_rate' => $user->payin_rate,
+                'payout_rate' => $user->payout_rate,
+            ]);
+        }
 
         return redirect()
             ->route('users.index', $user->role)

@@ -11,7 +11,7 @@
 </div>
 
 <div class="panel" style="max-width:720px;">
-    <table>
+    <div class="table-wrap"><table>
         <tbody>
             <tr><th>Status</th><td><span class="tag {{ $payin->status }}">{{ ucfirst($payin->status) }}</span></td></tr>
             <tr><th>Merchant</th><td>{{ $payin->merchant->username }} ({{ $payin->merchant->name }})</td></tr>
@@ -26,13 +26,13 @@
                 @if($payin->manualUpdateBy) by {{ $payin->manualUpdateBy->username }}@endif</td></tr>
             <tr><th>Created</th><td>{{ $payin->created_at->format('Y-m-d H:i') }}</td></tr>
         </tbody>
-    </table>
+    </table></div>
 </div>
 
 @if($payin->logs->isNotEmpty())
 <div class="panel">
     <h2>Wallet split</h2>
-    <table>
+    <div class="table-wrap"><table>
         <thead><tr><th>User</th><th class="right">Rate %</th><th class="right">Reload</th><th class="right">Earned</th><th>When</th></tr></thead>
         <tbody>
             @foreach($payin->logs as $log)
@@ -45,7 +45,7 @@
             </tr>
             @endforeach
         </tbody>
-    </table>
+    </table></div>
 </div>
 @endif
 @endsection

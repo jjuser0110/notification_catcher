@@ -15,9 +15,9 @@
 </div>
 
 @if($payins->isEmpty())
-    <div class="panel muted" style="text-align:center;">No payins found.</div>
+    <div class="empty">No payins found.</div>
 @else
-<table>
+<div class="table-wrap"><table>
     <thead>
         <tr><th>Txn No</th><th>Merchant</th><th class="right">Amount</th><th class="right">Rate</th>
             <th class="right">Nett</th><th>Status</th><th>Created</th><th class="right"></th></tr>
@@ -42,7 +42,7 @@
         </tr>
         @endforeach
     </tbody>
-</table>
+</table></div>
 <div>{{ $payins->links() }}</div>
 @endif
 @endsection

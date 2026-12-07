@@ -1,0 +1,161 @@
+{
+  "info": {
+    "name": "HPay Gateway API",
+    "description": "Merchant-facing HPay API.\n\nSet the collection variables `base_url`, `username` (merchant username) and `api_key` (from the merchant's Edit page). The collection pre-request script computes `signature` automatically:\n\n- Request bank account: sha256(username + api_key)\n- Payin / Payout: sha256(username + api_key + reference_no + amount)\n\nSend `amount` as a string with 2 decimals (e.g. \"100.00\") so it is signed exactly as sent. A fresh `reference_no` is generated for every payin/payout request.\n\nAll times are Asia/Kuala_Lumpur (+08:00).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Fresh reference_no for payin / payout.",
+          "if (pm.request.url.toString().match(/\\/pg\\/(payin|payout)$/)) {",
+          "    pm.collectionVariables.set('reference_no', 'REF' + Date.now());",
+          "}",
+          "",
+          "// Build the signature from the (variable-resolved) JSON body.",
+          "const raw = pm.request.body && pm.request.body.raw ? pm.request.body.raw : '{}';",
+          "const body = JSON.parse(pm.variables.replaceIn(raw.replace(/\"\\{\\{signature\\}\\}\"/, '\"\"')));",
+          "const apiKey = pm.collectionVariables.get('api_key');",
+          "let plain = String(body.username) + apiKey;",
+          "if (body.reference_no !== undefined) {",
+          "    plain += String(body.reference_no) + String(body.amount);",
+          "}",
+          "pm.collectionVariables.set('signature', CryptoJS.SHA256(plain).toString());"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Request bank account",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res.status && res.data) {",
+              "    pm.collectionVariables.set('bank_setting_id', res.data.bank_setting_id);",
+              "}",
+              "pm.test('bank account assigned', () => pm.expect(res.status).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"username\": \"{{username}}\",\n    \"signature\": \"{{signature}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/pg/bank-account",
+          "host": ["{{base_url}}"],
+          "path": ["api", "pg", "bank-account"]
+        },
+        "description": "Returns one of our payin bank accounts. Accounts rotate: the one used longest ago (by last_api_used_time) is given first, then stamped with the current time.\n\nsignature = sha256(username + api_key)\n\nThe returned bank_setting_id is saved to the collection for the payin request."
+      },
+      "response": [
+        {
+          "name": "Success",
+          "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/api/pg/bank-account" } },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n    \"status\": true,\n    \"message\": \"Bank account assigned.\",\n    \"data\": {\n        \"bank_setting_id\": 1,\n        \"bank_name\": \"FPS\",\n        \"bank_code\": \"935\",\n        \"account_no\": \"+852-46759874\",\n        \"account_name\": \"CHAN TAI MAN\"\n    }\n}"
+        }
+      ]
+    },
+    {
+      "name": "2. Payin",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"reference_no\": \"{{reference_no}}\",\n    \"bank_setting_id\": {{bank_setting_id}},\n    \"username\": \"{{username}}\",\n    \"amount\": \"100.00\",\n    \"callback_url\": \"https://example.com/callback\",\n    \"redirect_url\": \"https://example.com/return\",\n    \"player\": \"player001\",\n    \"signature\": \"{{signature}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/pg/payin",
+          "host": ["{{base_url}}"],
+          "path": ["api", "pg", "payin"]
+        },
+        "description": "Creates a pending payin against the bank account from step 1.\n\nsignature = sha256(username + api_key + reference_no + amount)\n\nreference_no must be unique per merchant. transaction_no is our running number (PI0000000001, …)."
+      },
+      "response": [
+        {
+          "name": "Created",
+          "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/api/pg/payin" } },
+          "status": "Created",
+          "code": 201,
+          "_postman_previewlanguage": "json",
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n    \"status\": true,\n    \"message\": \"Payin created.\",\n    \"data\": {\n        \"transaction_no\": \"PI0000000001\",\n        \"reference_no\": \"REF1765080000000\",\n        \"amount\": \"100.00\",\n        \"status\": \"pending\",\n        \"bank_setting_id\": 1,\n        \"bank_name\": \"FPS\",\n        \"bank_code\": \"935\",\n        \"account_no\": \"+852-46759874\",\n        \"account_name\": \"CHAN TAI MAN\",\n        \"created_at\": \"2026-12-07 13:30:00\"\n    }\n}"
+        }
+      ]
+    },
+    {
+      "name": "3. Payout",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"reference_no\": \"{{reference_no}}\",\n    \"bank_code\": \"935\",\n    \"bank_account\": \"+852-46759874\",\n    \"bank_owner_name\": \"CHAN TAI MAN\",\n    \"username\": \"{{username}}\",\n    \"amount\": \"584.55\",\n    \"callback_url\": \"https://example.com/callback\",\n    \"redirect_url\": \"https://example.com/return\",\n    \"player\": \"player001\",\n    \"signature\": \"{{signature}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/pg/payout",
+          "host": ["{{base_url}}"],
+          "path": ["api", "pg", "payout"]
+        },
+        "description": "Creates a pending payout. bank_account must be an FPS mobile in the format +852-XXXXXXXX. We generate and store the FPS QR string (qr_string) for the transfer.\n\nsignature = sha256(username + api_key + reference_no + amount)\n\ntransaction_no is our running number (PO0000000001, …)."
+      },
+      "response": [
+        {
+          "name": "Created",
+          "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/api/pg/payout" } },
+          "status": "Created",
+          "code": 201,
+          "_postman_previewlanguage": "json",
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n    \"status\": true,\n    \"message\": \"Payout created.\",\n    \"data\": {\n        \"transaction_no\": \"PO0000000001\",\n        \"reference_no\": \"REF1765080000000\",\n        \"amount\": \"584.55\",\n        \"status\": \"pending\",\n        \"bank_code\": \"935\",\n        \"bank_account\": \"+852-46759874\",\n        \"bank_owner_name\": \"CHAN TAI MAN\",\n        \"created_at\": \"2026-12-07 13:30:00\"\n    }\n}"
+        },
+        {
+          "name": "Maintenance",
+          "originalRequest": { "method": "POST", "header": [], "url": { "raw": "{{base_url}}/api/pg/payout" } },
+          "status": "Service Unavailable",
+          "code": 503,
+          "_postman_previewlanguage": "json",
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n    \"status\": false,\n    \"message\": \"Payout is under maintenance. Please try again later.\"\n}"
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "base_url", "value": "https://hpay.club" },
+    { "key": "username", "value": "" },
+    { "key": "api_key", "value": "" },
+    { "key": "bank_setting_id", "value": "1" },
+    { "key": "reference_no", "value": "" },
+    { "key": "signature", "value": "" }
+  ]
+}

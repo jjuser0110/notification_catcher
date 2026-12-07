@@ -12,9 +12,9 @@
 </div>
 
 @if($devices->isEmpty())
-    <div class="panel muted" style="text-align:center;">No phones yet.</div>
+    <div class="empty">No phones yet.</div>
 @else
-<table>
+<div class="table-wrap"><table>
     <thead><tr><th>Status</th><th>Name</th><th>Device</th><th>Android</th><th class="right">Messages</th><th>Last seen</th><th class="right"></th></tr></thead>
     <tbody>
         @foreach($devices as $d)
@@ -29,6 +29,6 @@
         </tr>
         @endforeach
     </tbody>
-</table>
+</table></div>
 @endif
 @endsection

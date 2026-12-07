@@ -32,7 +32,7 @@ class QuotaController extends Controller
         return view('quota.index', [
             'me' => $me,
             'recipients' => $recipients,
-            'logs' => $logs->paginate(10),
+            'logs' => $logs->paginate(20),
             'isUnlimited' => $me->isSuperadmin(),
         ]);
     }

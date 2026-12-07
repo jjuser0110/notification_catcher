@@ -49,7 +49,11 @@ class DashboardController extends Controller
             'pending_settlements' => SettlementController::pendingCountFor($me),
         ];
 
-        return view('dashboard', compact('me', 'stats'));
+        $recentPayins = Payin::with('merchant')->whereIn('user_id', $merchantIds)->latest('id')->limit(8)->get();
+        $recentPayouts = \App\Models\Payout::with('merchant')->whereIn('user_id', $merchantIds)->latest('id')->limit(8)->get();
+        $settings = \App\Models\MasterSetting::current();
+
+        return view('dashboard', compact('me', 'stats', 'recentPayins', 'recentPayouts', 'settings'));
     }
 
     /** Notification Catcher — installed phones. */
@@ -87,7 +91,7 @@ class DashboardController extends Controller
                 });
             })
             ->orderByDesc('received_at')
-            ->paginate(10)
+            ->paginate(20)
             ->withQueryString();
 
         $devices = Device::orderBy('name')->get();

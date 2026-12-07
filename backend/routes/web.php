@@ -6,6 +6,7 @@ use App\Http\Controllers\BankSettingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MasterSettingController;
 use App\Http\Controllers\PayinController;
+use App\Http\Controllers\PayoutController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuotaController;
 use App\Http\Controllers\SettlementBankController;
@@ -52,6 +53,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/payin/{payin}/approve', [PayinController::class, 'approve'])
         ->middleware('role:superadmin,admin,staff')->name('payins.approve');
 
+    // -- Payouts ------------------------------------------------------------
+    Route::get('/payouts', [PayoutController::class, 'index'])->name('payouts.index');
+
     // -- Settlements --------------------------------------------------------
     Route::get('/settlements', [SettlementController::class, 'index'])->name('settlements.index');
     Route::get('/settlements/create', [SettlementController::class, 'create'])->name('settlements.create');
@@ -75,6 +79,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/bank-settings', [BankSettingController::class, 'index'])->name('bank_settings.index');
         Route::post('/bank-settings', [BankSettingController::class, 'store'])->name('bank_settings.store');
         Route::put('/bank-setting/{bankSetting}', [BankSettingController::class, 'update'])->name('bank_settings.update');
+        Route::get('/bank-setting/{bankSetting}/logs', [BankSettingController::class, 'logs'])->name('bank_settings.logs');
     });
 
     Route::middleware('role:superadmin')->group(function () {
