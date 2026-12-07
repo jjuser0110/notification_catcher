@@ -164,26 +164,16 @@
             .crumb .work { display:none; }
             .demo-pill { display:none; }
             .content { padding:16px; }
-            table { display:block; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+            table { display:block; max-width:100%; overflow-x:auto; white-space:nowrap;
+                -webkit-overflow-scrolling:touch; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+            table::-webkit-scrollbar { height:8px; }
+            table::-webkit-scrollbar-track { background:transparent; }
+            table::-webkit-scrollbar-thumb { background:var(--line); border-radius:999px; }
         }
         @media (max-width:560px) { .crumb .sep.first { display:none; } }
 
-        /* ---- Responsive tables: stack each row into a card on phones ---- */
+        /* ---- Phone: let page headers / toolbars wrap ---- */
         @media (max-width:640px) {
-            table { display:block; width:100%; border:none; background:transparent; box-shadow:none; overflow:visible; }
-            table thead { display:none; }
-            table tbody { display:block; }
-            table tr { display:block; background:var(--panel); border:1px solid var(--line); border-radius:14px;
-                box-shadow:var(--shadow); padding:4px 15px; margin-bottom:12px; }
-            table td { display:block; width:auto; text-align:left !important; padding:9px 0;
-                border-bottom:1px solid var(--line); white-space:normal; }
-            table tr td:last-child { border-bottom:none; }
-            table td::before { content:attr(data-label); display:block; color:var(--muted); font-size:11px;
-                font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin-bottom:3px; }
-            table td:not([data-label])::before, table td[data-label=""]::before { display:none; }
-            table td.actions { display:flex; flex-wrap:wrap; gap:8px; padding-top:12px; }
-            table td.actions .inline-form { margin:0; }
-            table td input[type=text], table td input[type=number], table td select { width:100%; max-width:100%; }
             .page-head { flex-wrap:wrap; }
             .page-head h1 { flex:1 1 100%; }
             .page-head .inline-form, .page-head .inline-form input, .page-head select, .page-head .btn { max-width:100%; }
@@ -254,6 +244,22 @@
         .page-head h1 { font-size:22px; margin:0; flex:1; }
         .inline-form { display:inline; }
         code.k { background:var(--panel2); padding:2px 7px; border-radius:6px; font-size:12px; color:var(--accent); word-break:break-all; }
+
+        /* ---- Modal ---- */
+        .modal-overlay { position:fixed; inset:0; z-index:80; display:none; background:rgba(2,4,10,.62);
+            align-items:flex-start; justify-content:center; padding:48px 16px; overflow-y:auto; }
+        .modal-overlay.open { display:flex; }
+        .modal { background:var(--panel); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow);
+            width:100%; max-width:580px; animation:modalIn .16s ease; }
+        @keyframes modalIn { from { opacity:0; transform:translateY(-12px); } to { opacity:1; transform:none; } }
+        .modal-head { display:flex; align-items:center; justify-content:space-between; gap:14px;
+            padding:16px 20px; border-bottom:1px solid var(--line); }
+        .modal-head h2 { margin:0; font-size:16px; }
+        .modal-close { width:32px; height:32px; border-radius:9px; border:1px solid var(--line); background:var(--panel2);
+            color:var(--muted); cursor:pointer; font-size:19px; line-height:1; display:flex; align-items:center; justify-content:center; }
+        .modal-close:hover { color:var(--text); border-color:var(--accent); }
+        .modal-body { padding:20px; }
+        .modal-body .field:last-of-type { margin-bottom:18px; }
     </style>
 </head>
 <body>
@@ -333,9 +339,24 @@
                 {!! hpayIcon('card') !!}<span class="label">Bank Accounts</span>
             </a>
         @endif
+        @if($u->isSuperadmin() || $u->isCustomer())
+            <a href="{{ route('quota.index') }}" class="nav-link {{ request()->routeIs('quota.*') ? 'active' : '' }}" title="Quota">
+                {!! hpayIcon('sliders') !!}<span class="label">Quota</span>
+            </a>
+        @endif
 
-        @if($u->isSuperadmin() || $u->isAdmin() || $u->isStaffSide() || $u->isCustomer())
+        @if($u->isStaffSide() || $u->isCustomer())
             <div class="nav-group">Users</div>
+            <a href="{{ route('users.index','customer') }}" class="nav-link {{ request()->is('users/customer*') ? 'active' : '' }}" title="Customers">
+                {!! hpayIcon('users') !!}<span class="label">Customers</span>
+            </a>
+            <a href="{{ route('users.index','merchant') }}" class="nav-link {{ request()->is('users/merchant*') ? 'active' : '' }}" title="Merchants">
+                {!! hpayIcon('store') !!}<span class="label">Merchants</span>
+            </a>
+        @endif
+
+        @if($u->isStaffSide())
+            <div class="nav-group">Management</div>
             @if($u->isSuperadmin())
                 <a href="{{ route('users.index','admin') }}" class="nav-link {{ request()->is('users/admin*') ? 'active' : '' }}" title="Admins">
                     {!! hpayIcon('shield') !!}<span class="label">Admins</span>
@@ -346,18 +367,6 @@
                     {!! hpayIcon('user') !!}<span class="label">Staff</span>
                 </a>
             @endif
-            @if($u->isStaffSide() || $u->isCustomer())
-                <a href="{{ route('users.index','customer') }}" class="nav-link {{ request()->is('users/customer*') ? 'active' : '' }}" title="Customers">
-                    {!! hpayIcon('users') !!}<span class="label">Customers</span>
-                </a>
-                <a href="{{ route('users.index','merchant') }}" class="nav-link {{ request()->is('users/merchant*') ? 'active' : '' }}" title="Merchants">
-                    {!! hpayIcon('store') !!}<span class="label">Merchants</span>
-                </a>
-            @endif
-        @endif
-
-        @if($u->isStaffSide())
-            <div class="nav-group">Management</div>
             <a href="{{ route('banks.index') }}" class="nav-link {{ request()->routeIs('banks.*') ? 'active' : '' }}" title="Banks">
                 {!! hpayIcon('bank') !!}<span class="label">Banks</span>
             </a>
@@ -428,6 +437,22 @@
             if (e.key === 'Escape') { profile.classList.remove('open'); profileBtn.setAttribute('aria-expanded', 'false'); }
         });
     }
+
+    // Modals (data-modal-open="id" opens; overlay/[data-modal-close] closes).
+    document.querySelectorAll('[data-modal-open]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var m = document.getElementById(btn.getAttribute('data-modal-open'));
+            if (m) m.classList.add('open');
+        });
+    });
+    document.querySelectorAll('.modal-overlay').forEach(function (ov) {
+        ov.addEventListener('click', function (e) {
+            if (e.target === ov || (e.target.closest && e.target.closest('[data-modal-close]'))) ov.classList.remove('open');
+        });
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.open').forEach(function (m) { m.classList.remove('open'); });
+    });
 
     var themeUrl = "{{ route('preferences.theme') }}";
     var csrf = document.querySelector('meta[name=csrf-token]').getAttribute('content');

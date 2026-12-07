@@ -2,17 +2,23 @@
 @section('title', 'Banks')
 
 @section('content')
-<div class="page-head"><h1>Banks</h1></div>
+<div class="page-head"><h1>Banks</h1>
+    <button type="button" class="btn" data-modal-open="bankModal">+ New bank</button>
+</div>
 
-<form method="POST" action="{{ route('banks.store') }}" class="panel" style="max-width:520px;">
-    @csrf
-    <h2>Add bank</h2>
-    <div class="row" style="align-items:flex-end;">
-        <div class="field"><label>Name</label><input type="text" name="name" required></div>
-        <div class="field"><label>Code (optional)</label><input type="text" name="code"></div>
-        <div class="field" style="flex:0;"><button class="btn" type="submit">Add</button></div>
+<div class="modal-overlay {{ $errors->any() ? 'open' : '' }}" id="bankModal">
+    <div class="modal">
+        <div class="modal-head"><h2>Add bank</h2><button type="button" class="modal-close" data-modal-close>&times;</button></div>
+        <div class="modal-body">
+            <form method="POST" action="{{ route('banks.store') }}">
+                @csrf
+                <div class="field"><label>Name</label><input type="text" name="name" value="{{ old('name') }}" required></div>
+                <div class="field"><label>Code (optional)</label><input type="text" name="code" value="{{ old('code') }}"></div>
+                <button class="btn" type="submit">Add bank</button>
+            </form>
+        </div>
     </div>
-</form>
+</div>
 
 <table>
     <thead><tr><th>Name</th><th>Code</th><th class="right">Accounts</th><th>Status</th><th class="right"></th></tr></thead>

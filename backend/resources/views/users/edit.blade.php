@@ -13,8 +13,8 @@
         <div class="field"><label>Name</label>
             <input type="text" name="name" value="{{ old('name', $user->name) }}" required></div>
     </div>
-    <div class="field" style="max-width:300px;"><label>Quota</label>
-        <input type="number" step="0.01" name="quota" value="{{ old('quota', $user->quota) }}"></div>
+    <div class="field" style="max-width:300px;"><label>Quota (managed on the Quota page)</label>
+        <input type="text" value="{{ number_format($user->quota, 2) }}" disabled></div>
 
     @if($hasRate)
     <div class="row">

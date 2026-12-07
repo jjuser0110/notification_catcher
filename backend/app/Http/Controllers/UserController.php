@@ -68,7 +68,6 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'max:255', 'alpha_dash', Rule::unique('users', 'username')],
             'password' => ['required', 'string', 'min:6'],
-            'quota' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $attributes = [
@@ -78,7 +77,7 @@ class UserController extends Controller
             'role' => $role,
             'parent_id' => $viewer->id,
             'is_active' => true,
-            'quota' => $data['quota'] ?? 0,
+            'quota' => 0,
         ];
 
         // Rates apply to customer & merchant only.
@@ -119,11 +118,9 @@ class UserController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'quota' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $user->name = $data['name'];
-        $user->quota = $data['quota'] ?? $user->quota;
 
         if ($user->hasRate()) {
             // Validate against the creator of this user (its parent), falling back to viewer.

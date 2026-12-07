@@ -2,25 +2,31 @@
 @section('title', 'Settlement Banks')
 
 @section('content')
-<div class="page-head"><h1>Settlement Banks</h1></div>
+<div class="page-head"><h1>Settlement Banks</h1>
+    <button type="button" class="btn" data-modal-open="settlementBankModal">+ New settlement bank</button>
+</div>
 
-<form method="POST" action="{{ route('settlement_banks.store') }}" class="panel" style="max-width:640px;">
-    @csrf
-    <h2>Add settlement bank</h2>
-    <div class="row">
-        <div class="field"><label>Bank</label>
-            <select name="bank_id" required>
-                @foreach($banksList as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach
-            </select></div>
-        <div class="field"><label>Account holder name</label>
-            <input type="text" name="fullname" required></div>
+<div class="modal-overlay {{ $errors->any() ? 'open' : '' }}" id="settlementBankModal">
+    <div class="modal">
+        <div class="modal-head"><h2>Add settlement bank</h2><button type="button" class="modal-close" data-modal-close>&times;</button></div>
+        <div class="modal-body">
+            <form method="POST" action="{{ route('settlement_banks.store') }}">
+                @csrf
+                <div class="row">
+                    <div class="field"><label>Bank</label>
+                        <select name="bank_id" required>
+                            @foreach($banksList as $b)<option value="{{ $b->id }}" @selected(old('bank_id') == $b->id)>{{ $b->name }}</option>@endforeach
+                        </select></div>
+                    <div class="field"><label>Account holder name</label>
+                        <input type="text" name="fullname" value="{{ old('fullname') }}" required></div>
+                </div>
+                <div class="field"><label>Account number</label>
+                    <input type="text" name="account_no" value="{{ old('account_no') }}" required></div>
+                <button class="btn" type="submit">Add settlement bank</button>
+            </form>
+        </div>
     </div>
-    <div class="row" style="align-items:flex-end;">
-        <div class="field"><label>Account number</label>
-            <input type="text" name="account_no" required></div>
-        <div class="field" style="flex:0;"><button class="btn" type="submit">Add</button></div>
-    </div>
-</form>
+</div>
 
 @if($settlementBanks->isEmpty())
     <div class="panel muted" style="text-align:center;">No settlement banks yet.</div>

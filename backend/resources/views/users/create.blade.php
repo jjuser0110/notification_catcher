@@ -16,8 +16,6 @@
     <div class="row">
         <div class="field"><label>Password</label>
             <input type="text" name="password" value="{{ old('password') }}" required placeholder="min 6 characters"></div>
-        <div class="field"><label>Quota (optional)</label>
-            <input type="number" step="0.01" name="quota" value="{{ old('quota', 0) }}"></div>
     </div>
 
     @if($hasRate)
