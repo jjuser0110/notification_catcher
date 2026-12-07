@@ -1,5 +1,23 @@
 <?php
 
+if (!function_exists('dayRange')) {
+    /**
+     * [start, end] of one calendar day, for whereBetween('col', dayRange($d)).
+     * Unlike whereDate(), a range lets MySQL use the column's index.
+     * An unparseable date gives a range that matches nothing.
+     */
+    function dayRange(mixed $date = null): array
+    {
+        try {
+            $d = $date instanceof \DateTimeInterface ? \Illuminate\Support\Carbon::instance($date) : \Illuminate\Support\Carbon::parse($date ?? 'today');
+        } catch (\Throwable) {
+            return ['1000-01-01 00:00:00', '1000-01-01 00:00:00'];
+        }
+
+        return [$d->copy()->startOfDay(), $d->copy()->endOfDay()];
+    }
+}
+
 if (!function_exists('hpayIcon')) {
     /**
      * Inline stroke icon used across the HPay admin UI.

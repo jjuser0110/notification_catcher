@@ -34,7 +34,7 @@ class DashboardController extends Controller
 
         $payinToday = Payin::whereIn('user_id', $merchantIds)
             ->where('status', Payin::STATUS_SUCCESS)
-            ->whereDate('approved_date', today())
+            ->whereBetween('approved_date', dayRange(today()))
             ->sum('amount');
 
         $stats = [

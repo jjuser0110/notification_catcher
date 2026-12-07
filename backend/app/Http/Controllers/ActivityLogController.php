@@ -22,7 +22,7 @@ class ActivityLogController extends Controller
                 $query->whereHas('user', fn ($u) => $u->where('username', 'like', "%{$q}%"));
             }
             if ($date) {
-                $query->whereDate('login_at', $date);
+                $query->whereBetween('login_at', dayRange($date));
             }
             if ($request->query('online')) {
                 $query->whereNull('logout_at')
@@ -36,7 +36,7 @@ class ActivityLogController extends Controller
                     ->orWhereHas('user', fn ($u) => $u->where('username', 'like', "%{$q}%")));
             }
             if ($date) {
-                $query->whereDate('created_at', $date);
+                $query->whereBetween('created_at', dayRange($date));
             }
             if ($action = $request->query('action')) {
                 $query->where('action', $action);

@@ -23,14 +23,14 @@ class BankAccountRequestController extends Controller
             $query->where('bank_setting_id', $account);
         }
         if ($date = $request->query('date')) {
-            $query->whereDate('created_at', $date);
+            $query->whereBetween('created_at', dayRange($date));
         }
 
         return view('bank_requests.index', [
             'requests' => $query->paginate(20)->withQueryString(),
-            'today' => BankAccountRequest::whereDate('created_at', today())->count(),
-            'todaySuccess' => BankAccountRequest::whereDate('created_at', today())->where('status', 'success')->count(),
-            'todayUsed' => BankAccountRequest::whereDate('created_at', today())->whereNotNull('payin_id')->count(),
+            'today' => BankAccountRequest::whereBetween('created_at', dayRange(today()))->count(),
+            'todaySuccess' => BankAccountRequest::whereBetween('created_at', dayRange(today()))->where('status', 'success')->count(),
+            'todayUsed' => BankAccountRequest::whereBetween('created_at', dayRange(today()))->whereNotNull('payin_id')->count(),
         ]);
     }
 }
